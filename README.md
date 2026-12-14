@@ -6,6 +6,8 @@ Estimates the market value and transfer fee of players in Europe's top-5 footbal
 |---|---|
 | [🧠 Technical decisions](docs/decisions.md) | Problem framing, data source and trade-offs |
 | [🗂️ Data](data/README.md) | Source, licence, download and columns excluded from modelling |
+| [📖 Usage guide](docs/usage.md) | Building the dataset, splitting it, rerunning the exploration |
+| [🧪 Testing](docs/testing.md) | Split and leakage tests, linting |
 | [📊 Data exploration](notebooks/01_data_exploration.ipynb) | Population, target, time structure, feature signals and modelling implications |
 
 ## Description
@@ -21,44 +23,50 @@ The pipeline is meant to be rerun whenever new data is available, so predictions
 
 ## Quick start
 
-Download the raw data snapshot and verify it:
+Download the raw snapshot, build the modelling dataset and check it:
 
 ```sh
 curl -L --fail -o data/raw/transfermarkt_datasets.duckdb \
   https://pub-e682421888d945d684bcae8890b0ec20.r2.dev/data/transfermarkt-datasets.duckdb
-shasum -a 256 data/raw/transfermarkt_datasets.duckdb
+.venv/bin/python -m market_value.data
+.venv/bin/python -m pytest
 ```
+
+The builder writes `data/processed/valuations.parquet`: 90,362 valuations of 11,464 players (August 2014 to June 2026), each with features from the 365 days before the valuation date. Splitting is time-based: season 2025/26 is the test set, and the four seasons before it serve as expanding-window validation folds (see [usage](docs/usage.md)).
 
 ## Technologies
 
-- Python
-- DuckDB for querying the raw snapshot
-- pandas, NumPy
+- Python 3.12
+- DuckDB for building features from the raw snapshot
+- pandas, NumPy, PyArrow
 - matplotlib and Jupyter for the exploration notebook
+- pytest and ruff
 
 ## Installation
 
 ```sh
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-.venv/bin/jupyter nbconvert --to notebook --execute --inplace notebooks/01_data_exploration.ipynb
+python3.12 -m venv .venv
+.venv/bin/pip install -r requirements.txt -e .
 ```
 
-The last step reruns the exploration on the downloaded snapshot (a few seconds).
+`requirements.txt` pins the versions the project was tested with; `pyproject.toml` declares the package and its looser requirements.
 
 ## Project structure
 
 ```
+src/market_value/
+  config.py     paths, league codes, window, season and test boundaries
+  data.py       builds the dataset; every feature is taken from before the valuation date
+  split.py      test split and expanding-window validation folds
+tests/          split tests (synthetic) and leakage checks on the built dataset
 data/
   raw/          original snapshot, never edited, not tracked
-  interim/      intermediate tables
-  processed/    model-ready tables
-docs/
-  decisions.md  decision log
-models/         fitted pipelines, not tracked
-notebooks/      exploration and analysis
+  processed/    valuations.parquet, rebuilt by market_value.data, not tracked
+docs/           decisions, usage, testing
+notebooks/      exploration
 reports/
   figures/
+models/         fitted pipelines, not tracked
 ```
 
 ## Contributing

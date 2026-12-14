@@ -59,3 +59,35 @@ Each entry records one decision: date, decision, reasoning, alternatives conside
 **Alternatives considered:** The league column (not time-correct, and unstable). Players with any top-5 squad in the window, without the same-club check, would keep 6.9 % of valuations for players who had already left or were on loan outside the top-5 leagues.
 
 **Evidence:** `notebooks/01_data_exploration.ipynb`, section 1; `reports/figures/01_population_scope.png`.
+
+## 2026-12-14 · Split and validation
+
+**Decision:** Split by time, using seasons from 1 July to 30 June.
+
+- **Test:** every valuation from 2025-07-01 (season 2025/26, 7,346 rows, 8.1 %). It is evaluated once, after model selection is frozen.
+- **Validation:** expanding-window cross-validation over the four seasons 2021/22 to 2024/25. Fold *k* trains on all seasons before its validation season and validates on that season (train 51k → 76k rows, validation 7–8k rows per fold). `season_folds()` returns these folds in the format scikit-learn accepts as `cv=`.
+- **Final model:** refit on all seasons before the test period, then scored once on the test season.
+- **Reporting:** test results are reported separately for players with and without rows in the development set (16 % of test rows belong to players the model has never seen).
+
+**Reasoning:** Each player is valued about five times, and values drift upwards over time. A shuffled k-fold or a random 70/20/10 split puts near-copies of a player's training rows into validation, and lets the model see future market levels. Training only on the past and evaluating on the next season matches how predictions are used.
+
+**How this relates to 70/20/10:** cut at season boundaries, a fixed chronological split comes out at 66/26/8 (train 2014/15–2021/22, validation 2022/23–2024/25, test 2025/26). The expanding window uses the same test season, but replaces the single validation block with four one-season folds. That gives four estimates instead of one and lets every fold train on as much past data as was available at the time.
+
+**Why there is no gap between train and validation:** a training row's target is published before the validation season starts, and every validation feature uses only events before its own valuation date. Information known before a valuation is legitimately available when predicting it, even when it overlaps a training row's window.
+
+**Leakage safeguards in the dataset:**
+
+- Every feature comes from events strictly before the valuation date and at most 365 days earlier; `tests/test_dataset.py` checks this on every row.
+- Scrape-time columns are excluded and tested to be absent.
+- The position is taken from the most frequent lineup position in the window instead of `players.position`, which records the position at scrape time and would carry later positional changes back in time.
+- Anything fitted on data (imputers, encoders, scaling, league-year levels for the drift) is fitted inside the pipeline on the training part of each fold only.
+
+**Alternatives considered:** shuffled k-fold, and a random 70/20/10 split (both leak across a player's rows and hide the drift); GroupKFold by player (tests unseen players, but mixes time periods and would be optimistic under drift); a fixed chronological 66/26/8 holdout (valid, but a single estimate).
+
+## 2026-12-14 · Availability denominator across clubs
+
+**Decision:** Availability = top-5 league squad games ÷ top-5 league games of the clubs the player belonged to while belonging to them. A club spell runs from the first to the last squad with the club in any competition. The earliest spell starts at the window start; the latest runs to the valuation date. The ratio is capped at 1.
+
+**Reasoning:** 12.8 % of rows have a club change inside the window. Counting only the current club's games would understate availability for players who joined mid-window from a league in the dataset, and overstate it for those who left a top-5 club.
+
+**Limitation:** a player who joined from a league outside the dataset has no earlier spell, so the window start is assumed for the first top-5 club.

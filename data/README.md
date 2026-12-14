@@ -43,3 +43,23 @@ Top-5 league ids: `GB1` Premier League, `ES1` LaLiga, `IT1` Serie A, `L1` Bundes
 - `player_valuations.player_club_domestic_competition_id`: joined from the club's current league, not the league at valuation time. League membership comes from matchday squads instead (see `docs/decisions.md`).
 - `clubs.total_market_value`, `net_transfer_record`, `squad_size`: club state at scrape time; total value is built from the target.
 - `transfers.market_value_in_eur`: allowed for Stage B only, as the value known at the time of the transfer.
+
+## processed/valuations.parquet
+
+Built by `python -m market_value.data` from the snapshot above. One row per valuation in the population (see `docs/decisions.md`): 90,362 rows, 11,464 players, 2014-08-01 to 2026-06-11. All windows cover the 365 days before the valuation date, excluding the date itself.
+
+| Column | Meaning |
+|---|---|
+| `player_id`, `date`, `season` | Identifiers; `season` is the starting year of a July–June season |
+| `value`, `log_value` | Target in euros and its log10 |
+| `league`, `league_name`, `club_id` | League and club of the most recent top-5 league squad |
+| `sub_position`, `position` | Most frequent lineup position in the window, and its group |
+| `squad_games`, `starts` | Top-5 league matchday squads and starting appearances |
+| `minutes`, `league_minutes` | Minutes in all competitions and in top-5 league games |
+| `goals`, `assists`, `yellow_cards`, `red_cards` | Totals in all competitions |
+| `club_league_games`, `availability` | Top-5 league games of the player's clubs during their spells, and squad games ÷ those games (max 1) |
+| `club_ppg` | Points per top-5 league game of the current club |
+| `n_clubs` | Number of top-5 clubs with a squad in the window |
+| `age` | Age at the valuation date |
+| `foot`, `height_in_cm`, `country_of_citizenship` | Static attributes from `players` |
+| `last_event_date` | Latest event used for the row; exists for the leakage test |

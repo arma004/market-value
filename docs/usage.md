@@ -1,0 +1,31 @@
+# Usage
+
+## Build the modelling dataset
+
+```sh
+.venv/bin/python -m market_value.data
+```
+
+This reads `data/raw/transfermarkt_datasets.duckdb` (read-only) and writes `data/processed/valuations.parquet`: one row per valuation of a top-5 league player, with features from the 365 days before the valuation date. Rerun it whenever the raw snapshot is replaced. Other paths can be given with `--db` and `--out`.
+
+## Split the data
+
+```python
+import pandas as pd
+
+from market_value.config import DATASET_PATH
+from market_value.split import fold_summary, season_folds, split_test
+
+df = pd.read_parquet(DATASET_PATH)
+dev, test = split_test(df)        # test = season 2025/26, keep it untouched until the final evaluation
+folds = season_folds(dev)         # expanding window, validation seasons 2021/22 to 2024/25
+print(fold_summary(dev, folds))
+```
+
+`folds` can be passed directly as `cv=folds` to scikit-learn's `cross_validate`, `GridSearchCV` or `RandomizedSearchCV`. Fit every preprocessing step inside the pipeline that is cross-validated, never on `dev` as a whole.
+
+## Rerun the exploration
+
+```sh
+.venv/bin/jupyter nbconvert --to notebook --execute --inplace notebooks/01_data_exploration.ipynb
+```
