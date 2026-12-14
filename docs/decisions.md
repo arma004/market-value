@@ -39,3 +39,23 @@ Each entry records one decision: date, decision, reasoning, alternatives conside
 **Evidence:** Schema and coverage checked on the downloaded file: 14 top-5 league seasons of games, 8k to 18k valuations per year for top-5 league players, 400 to 900 transfers per season with a positive fee involving a top-5 league club.
 
 **Limitations found:** Contract expiry, international caps and current club exist only as the value at scrape time and cannot be used for historical training rows. No injury data. Valuation counts for top-5 league players drop by about half from 2024 onwards; to be explained in exploration before choosing the training window.
+
+## 2026-12-14 · Availability instead of injury data
+
+**Decision:** Derive an availability feature group from matchday squads (`game_lineups`) instead of sourcing injury records. For each player and cut-off date: the share of the club's league games in the matchday squad, the longest absence streak, and absences in the last 6 and 12 months. Red and yellow cards from `appearances` separate part of the suspensions.
+
+**Reasoning:** `game_lineups` holds the full matchday squad (about 19–21 players per team) for every top-5 league game from 2013/14 to 2025/26. It comes from the same source as the rest of the data, can be computed up to any cut-off without leakage, and refreshes with it. For market value, whether a player is available matters more than why.
+
+**Alternatives considered:** Transfermarkt injury history (terms reportedly forbid automated collection, and access is blocked); a Zenodo injury dataset (Premier League only); API-Football injuries (paid, only since 2021); Sportradar and TransferRoom (at most 3 seasons, or commercial).
+
+**Limitation:** The feature cannot tell an injury from being dropped.
+
+## 2026-12-14 · Population definition
+
+**Decision:** A valuation belongs to the modelling population if the player was in a top-5 league matchday squad during the 365 days before the valuation date, and the player's most recent squad in any competition is with the same club. League and club are taken from that most recent squad.
+
+**Reasoning:** `player_valuations.player_club_domestic_competition_id` comes from the club's current league in `clubs`, not the league at valuation time. It also includes youth and reserve players, whose valuations become rare from 2024 onwards; that causes the apparent halving of valuations. The squad-based rule uses only information available at the cut-off and gives a stable 7,000–10,000 valuations per year (90,362 in total, 11,464 players, 2014-08 to 2026-06).
+
+**Alternatives considered:** The league column (not time-correct, and unstable). Players with any top-5 squad in the window, without the same-club check, would keep 6.9 % of valuations for players who had already left or were on loan outside the top-5 leagues.
+
+**Evidence:** `notebooks/01_data_exploration.ipynb`, section 1; `reports/figures/01_population_scope.png`.

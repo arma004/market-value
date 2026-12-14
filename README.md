@@ -6,6 +6,7 @@ Estimates the market value and transfer fee of players in Europe's top-5 footbal
 |---|---|
 | [🧠 Technical decisions](docs/decisions.md) | Problem framing, data source and trade-offs |
 | [🗂️ Data](data/README.md) | Source, licence, download and columns excluded from modelling |
+| [📊 Data exploration](notebooks/01_data_exploration.ipynb) | Population, target, time structure, feature signals and modelling implications |
 
 ## Description
 
@@ -32,14 +33,18 @@ shasum -a 256 data/raw/transfermarkt_datasets.duckdb
 
 - Python
 - DuckDB for querying the raw snapshot
-- pandas
+- pandas, NumPy
+- matplotlib and Jupyter for the exploration notebook
 
 ## Installation
 
 ```sh
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
+.venv/bin/jupyter nbconvert --to notebook --execute --inplace notebooks/01_data_exploration.ipynb
 ```
+
+The last step reruns the exploration on the downloaded snapshot (a few seconds).
 
 ## Project structure
 

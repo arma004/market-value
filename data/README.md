@@ -40,4 +40,6 @@ Top-5 league ids: `GB1` Premier League, `ES1` LaLiga, `IT1` Serie A, `L1` Bundes
 
 - `players.market_value_in_eur`, `players.highest_market_value_in_eur`: derived from the target.
 - `players.contract_expiration_date`, `international_caps`, `current_club_*`, `agent_name`: only the value at scrape time is stored, so historical rows would see future information.
+- `player_valuations.player_club_domestic_competition_id`: joined from the club's current league, not the league at valuation time. League membership comes from matchday squads instead (see `docs/decisions.md`).
+- `clubs.total_market_value`, `net_transfer_record`, `squad_size`: club state at scrape time; total value is built from the target.
 - `transfers.market_value_in_eur`: allowed for Stage B only, as the value known at the time of the transfer.
