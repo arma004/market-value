@@ -126,3 +126,25 @@ Each entry records one decision: date, decision, reasoning, alternatives conside
 **Reasoning:** The snapshot holds national team tournament results from 2006, but lineups and appearances only from 2024 (World Cup 2026, Euro 2024, Copa América 2024, Africa Cup of Nations, Asian Cup) and no qualifiers or friendlies. A feature built from them would be zero for every row before 2024, so the model would learn a change in coverage rather than a quality signal. `players.international_caps` is a value at scrape time and leaks.
 
 **Alternatives considered:** No public dataset gives caps per player and date: martj42/international_results has match results without players, RSSSF and Wikipedia list only record holders. A full history would require collecting Transfermarkt national team pages, which is not done in this project.
+
+## 2026-12-15 · Absences and EU status
+
+**Decision:** Add the absence features that the availability entry above promised: the longest run of club league games missed (`longest_absence`), the run still going on at the valuation date (`current_absence`) and games missed in the last 90 days. Add `eu_citizen` for free movement in the EU at the valuation date.
+
+**Reasoning:** The availability share cannot tell one long injury from many short absences, nor whether a player is out right now. Spearman ρ with log value: `longest_absence` −0.39, `current_absence` −0.33, `missed_last_90_days` −0.31. EU status decides whether a player needs a non-EU squad place in Spain and Italy, or a work permit in England after Brexit.
+
+**Simplifications:** absences cannot tell injury from being dropped. Only the first citizenship is known, so dual nationals with an EU passport count as non-EU; agreements such as Cotonou are ignored.
+
+## 2026-12-15 · Further sources in the queue
+
+| Source | Factor from the literature | Issue |
+|---|---|---|
+| Wikipedia page views, matched through the Transfermarkt id in Wikidata (99.1 % of rows) | Popularity | #11 |
+| ClubElo ratings per day | Club strength and level of opponents faced | #12 |
+| EA FIFA/FC ratings | Expert rating; tested as a separate model variant, because it is close to a past valuation | #13 |
+| Deloitte league and club revenues | Financial power of clubs and leagues; market inflation | #14 |
+| Understat | Shot and chance quality | #7 |
+| Awards | Individual recognition | #9 |
+| Transfer fees from a club-season source | Past fees, market inflation, selling clubs | #10 |
+
+Not obtainable without Opta data: passes, dribbles, duels. Not obtainable at the time of a valuation: contract length, national team caps.

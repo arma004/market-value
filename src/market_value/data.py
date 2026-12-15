@@ -15,12 +15,15 @@ import numpy as np
 import pandas as pd
 
 from market_value.config import (
+    BREXIT_TRANSITION_END,
     DATASET_PATH,
+    EU_EEA_CITIZENSHIPS,
     HISTORY_DAYS,
     POSITION_GROUPS,
     RAW_DB,
     START_DATE,
     TOP5_LEAGUES,
+    UK_NATIONS,
     WINDOW_DAYS,
 )
 from market_value.split import season_of
@@ -156,11 +159,12 @@ STEPS = [
     JOIN subs s ON s.player_id = p.player_id AND s.date < p.date AND s.date >= p.date - {WINDOW}
     GROUP BY ALL
     """,
-    # Availability denominator: top-5 league games of the clubs the player belonged to, counted
-    # only while the player belonged to them. A club spell runs from the first to the last squad with that
-    # club; the earliest spell starts at the window start and the latest runs to the valuation date.
+    # Top-5 league games of the clubs the player belonged to, counted only while the player belonged
+    # to them, and whether the player was in the matchday squad. A club spell runs from the first to
+    # the last squad with that club; the earliest spell starts at the window start and the latest runs
+    # to the valuation date.
     f"""
-    CREATE TABLE availability AS
+    CREATE TABLE spell_games AS
     WITH spells AS (
         SELECT p.player_id, p.date, a.club_id, min(a.date) AS first_squad, max(a.date) AS last_squad
         FROM population p
@@ -176,12 +180,43 @@ STEPS = [
         SELECT player_id, date, club_id,
                CASE WHEN rank_first = 1 THEN date - {WINDOW} ELSE first_squad END AS spell_start,
                CASE WHEN rank_last = 1 THEN date ELSE last_squad + INTERVAL 1 DAY END AS spell_end
-        FROM ranked)
-    SELECT b.player_id, b.date, count(g.date) AS club_league_games
+        FROM ranked),
+    squad_days AS (SELECT DISTINCT player_id, date AS game_date, club_id FROM squads_top5)
+    SELECT b.player_id, b.date, g.date AS game_date,
+           s.player_id IS NOT NULL AS in_squad
     FROM bounds b
     JOIN club_games_top5 g
       ON g.club_id = b.club_id AND g.date >= b.spell_start AND g.date < b.spell_end
+    LEFT JOIN squad_days s
+      ON s.player_id = b.player_id AND s.game_date = g.date AND s.club_id = b.club_id
+    """,
+    # Availability denominator and absences: club league games missed in a row (longest run, and
+    # the run still going on at the valuation date) and games missed in the last 90 days.
+    """
+    CREATE TABLE availability AS
+    WITH runs AS (
+        SELECT *,
+               row_number() OVER (PARTITION BY player_id, date ORDER BY game_date)
+             - row_number() OVER (PARTITION BY player_id, date, in_squad ORDER BY game_date) AS run_id
+        FROM spell_games),
+    run_lengths AS (
+        SELECT player_id, date, in_squad, run_id, count(*) AS games, max(game_date) AS run_end
+        FROM runs GROUP BY ALL),
+    last_game AS (
+        SELECT player_id, date, max(game_date) AS last_game_date FROM spell_games GROUP BY ALL)
+    SELECT r.player_id, r.date,
+           sum(r.games) AS club_league_games,
+           coalesce(max(r.games) FILTER (WHERE NOT r.in_squad), 0) AS longest_absence,
+           coalesce(max(r.games) FILTER (WHERE NOT r.in_squad AND r.run_end = l.last_game_date), 0)
+               AS current_absence
+    FROM run_lengths r JOIN last_game l USING (player_id, date)
     GROUP BY ALL
+    """,
+    """
+    CREATE TABLE recent_absences AS
+    SELECT player_id, date,
+           count(*) FILTER (WHERE NOT in_squad AND game_date >= date - INTERVAL 90 DAY) AS missed_last_90_days
+    FROM spell_games GROUP BY ALL
     """,
     # Strength of the current club: points per top-5 league game in the window.
     f"""
@@ -213,7 +248,7 @@ SELECT p.player_id, p.date, p.value,
        coalesce(s.subbed_on, 0) AS subbed_on, coalesce(s.subbed_off, 0) AS subbed_off,
        f.prev_minutes, f.prev_league_minutes, f.prev_goal_contributions,
        f.minutes - f.prev_minutes AS minutes_trend,
-       a.club_league_games,
+       a.club_league_games, a.longest_absence, a.current_absence, ra.missed_last_90_days,
        least(p.squad_games / nullif(a.club_league_games, 0), 1.0) AS availability,
        c.club_ppg, cp.club_league_position,
        date_diff('day', pl.date_of_birth, p.date) / 365.25 AS age,
@@ -225,6 +260,7 @@ FROM population p
 JOIN performance f USING (player_id, date)
 LEFT JOIN substitutions s USING (player_id, date)
 LEFT JOIN availability a USING (player_id, date)
+LEFT JOIN recent_absences ra USING (player_id, date)
 LEFT JOIN club_strength c USING (player_id, date)
 LEFT JOIN club_position cp USING (player_id, date)
 LEFT JOIN tm.players pl USING (player_id)
@@ -262,6 +298,11 @@ def build_dataset(db_path: Path = RAW_DB) -> pd.DataFrame:
     df["log_value"] = np.log10(df["value"])
     df["position"] = df["sub_position"].map(POSITION_GROUPS)
     df["league_name"] = df["league"].map(TOP5_LEAGUES)
+    citizenship = df["country_of_citizenship"]
+    eu = citizenship.isin(EU_EEA_CITIZENSHIPS) | (
+        citizenship.isin(UK_NATIONS) & (df["date"] < pd.Timestamp(BREXIT_TRANSITION_END))
+    )
+    df["eu_citizen"] = eu.astype("boolean").mask(citizenship.isna())
     return df
 
 

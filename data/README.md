@@ -66,9 +66,12 @@ Built by `python -m market_value.data` from the snapshot above. One row per valu
 | `minutes_trend` | `minutes` − `prev_minutes` |
 | `goals`, `assists`, `yellow_cards`, `red_cards` | Totals in all competitions |
 | `club_league_games`, `availability` | Top-5 league games of the player's clubs during their spells, and squad games ÷ those games (max 1) |
+| `longest_absence`, `current_absence` | Longest run of those club games without the player in the squad, and the run still going on at the valuation date |
+| `missed_last_90_days` | Club league games without the player in the squad in the last 90 days |
 | `club_ppg` | Points per top-5 league game of the current club |
 | `club_league_position` | Table position of the current club after its last top-5 league game before the valuation |
 | `n_clubs` | Number of top-5 clubs with a squad in the window |
 | `age` | Age at the valuation date |
 | `foot`, `height_in_cm`, `country_of_citizenship` | Static attributes from `players` |
+| `eu_citizen` | Free movement in the EU at the valuation date (EU, EEA, Switzerland; UK nations until 2020-12-31), from the first citizenship only |
 | `last_event_date`, `first_event_date` | Latest and earliest player event used for the row; exist for the leakage tests |

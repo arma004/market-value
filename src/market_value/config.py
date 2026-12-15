@@ -50,3 +50,49 @@ POSITION_GROUPS = {
     "Centre-Forward": "Attack",
     "Second Striker": "Attack",
 }
+
+# Citizenships with free movement in the EU at the valuation date: EU member states (with French and
+# Dutch overseas territories), the EEA and Switzerland. Players from the four UK nations count until
+# the end of the Brexit transition period. Only the first citizenship is known, so dual nationals with
+# an EU passport are missed.
+EU_EEA_CITIZENSHIPS = {
+    "Austria",
+    "Belgium",
+    "Bulgaria",
+    "Croatia",
+    "Cyprus",
+    "Czech Republic",
+    "Denmark",
+    "Estonia",
+    "Finland",
+    "France",
+    "Germany",
+    "Greece",
+    "Hungary",
+    "Ireland",
+    "Italy",
+    "Latvia",
+    "Lithuania",
+    "Luxembourg",
+    "Malta",
+    "Netherlands",
+    "Poland",
+    "Portugal",
+    "Romania",
+    "Slovakia",
+    "Slovenia",
+    "Spain",
+    "Sweden",
+    "French Guiana",
+    "Guadeloupe",
+    "Martinique",
+    "New Caledonia",
+    "Neukaledonien",
+    "Curacao",
+    "Iceland",
+    "Liechtenstein",
+    "Norway",
+    "Switzerland",
+}
+UK_NATIONS = {"England", "Scotland", "Wales", "Northern Ireland"}
+BREXIT_TRANSITION_END = date(2021, 1, 1)

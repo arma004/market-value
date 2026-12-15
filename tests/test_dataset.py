@@ -60,3 +60,15 @@ def test_minutes_by_competition_add_up(df):
 
 def test_club_league_position_is_a_table_rank(df):
     assert df.club_league_position.dropna().between(1, 20).all()
+
+
+def test_absences_are_consistent(df):
+    assert (df.current_absence <= df.longest_absence).all()
+    assert (df.longest_absence <= df.club_league_games).all()
+    assert (df.missed_last_90_days <= df.club_league_games).all()
+
+
+def test_uk_players_lose_eu_status_after_brexit(df):
+    england = df[df.country_of_citizenship == "England"]
+    assert england.loc[england.date < "2021-01-01", "eu_citizen"].all()
+    assert not england.loc[england.date >= "2021-01-01", "eu_citizen"].any()
