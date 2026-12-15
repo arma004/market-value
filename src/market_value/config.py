@@ -6,6 +6,7 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 RAW_DB = PROJECT_ROOT / "data" / "raw" / "transfermarkt_datasets.duckdb"
 PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
+EXTERNAL_DIR = PROJECT_ROOT / "data" / "external"
 DATASET_PATH = PROCESSED_DIR / "valuations.parquet"
 
 TOP5_LEAGUES = {
