@@ -6,7 +6,7 @@
 .venv/bin/python -m market_value.data
 ```
 
-This reads `data/raw/transfermarkt_datasets.duckdb` (read-only) and writes `data/processed/valuations.parquet`: one row per valuation of a top-5 league player, with features from the 365 days before the valuation date. Rerun it whenever the raw snapshot is replaced. Other paths can be given with `--db` and `--out`.
+This reads `data/raw/transfermarkt_datasets.duckdb` (read-only) and writes `data/processed/valuations.parquet`: one row per valuation of a top-5 league player, with features from the two years before the valuation date (most of them from the last 365 days). Rerun it whenever the raw snapshot is replaced. Other paths can be given with `--db` and `--out`.
 
 ## Split the data
 

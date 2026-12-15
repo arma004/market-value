@@ -18,6 +18,9 @@ TOP5_LEAGUES = {
 
 # Features look back this many days from the valuation date (exclusive of the date itself).
 WINDOW_DAYS = 365
+# Form features also cover the year before the window, so the full lookback is two years
+# (appearances start in July 2012, two years before START_DATE).
+HISTORY_DAYS = 2 * WINDOW_DAYS
 # First valuation date with a full window of top-5 matchday squads behind it (squads start in 2013/14).
 START_DATE = date(2014, 8, 1)
 

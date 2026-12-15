@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Europe joins the party: Champions League, Europa League and Conference League minutes, cup minutes, substitutions, the club's league position and a second year of form, all strictly before the valuation date (#6)
+- Transfer fees got a trial and were sent off: they only exist for players still active in 2023, so they would have told 2014 rows how their careers end. The decision log keeps the evidence, and the tests keep them out (#6)
 - `python -m market_value.data` turns the raw snapshot into one tidy row per valuation, with every feature looking strictly backwards. No peeking at next week's team sheet (#4)
 - A time-based split that respects the calendar: season 2025/26 stays locked away for the final whistle, and four expanding-window folds handle validation (#4)
 - Tests that blow the whistle if a feature ever uses information from on or after the valuation date (#4)

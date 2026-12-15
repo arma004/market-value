@@ -32,7 +32,7 @@ curl -L --fail -o data/raw/transfermarkt_datasets.duckdb \
 .venv/bin/python -m pytest
 ```
 
-The builder writes `data/processed/valuations.parquet`: 90,362 valuations of 11,464 players (August 2014 to June 2026), each with features from the 365 days before the valuation date. Splitting is time-based: season 2025/26 is the test set, and the four seasons before it serve as expanding-window validation folds (see [usage](docs/usage.md)).
+The builder writes `data/processed/valuations.parquet`: 90,362 valuations of 11,464 players (August 2014 to June 2026), each with features from the two years before the valuation date. Splitting is time-based: season 2025/26 is the test set, and the four seasons before it serve as expanding-window validation folds (see [usage](docs/usage.md)).
 
 ## Technologies
 

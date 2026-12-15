@@ -77,7 +77,7 @@ Each entry records one decision: date, decision, reasoning, alternatives conside
 
 **Leakage safeguards in the dataset:**
 
-- Every feature comes from events strictly before the valuation date and at most 365 days earlier; `tests/test_dataset.py` checks this on every row.
+- Every feature comes from events strictly before the valuation date and at most 730 days earlier (365 for most features); `tests/test_dataset.py` checks this on every row.
 - Scrape-time columns are excluded and tested to be absent.
 - The position is taken from the most frequent lineup position in the window instead of `players.position`, which records the position at scrape time and would carry later positional changes back in time.
 - Anything fitted on data (imputers, encoders, scaling, league-year levels for the drift) is fitted inside the pipeline on the training part of each fold only.
@@ -91,3 +91,38 @@ Each entry records one decision: date, decision, reasoning, alternatives conside
 **Reasoning:** 12.8 % of rows have a club change inside the window. Counting only the current club's games would understate availability for players who joined mid-window from a league in the dataset, and overstate it for those who left a top-5 club.
 
 **Limitation:** a player who joined from a league outside the dataset has no earlier spell, so the window start is assumed for the first top-5 club.
+
+## 2026-12-15 · More features from the snapshot
+
+**Decision:** Add playing time in UEFA club competitions (all and Champions League only), goal contributions there, domestic cup minutes, substitutions on and off, the club's league position, and a second lookback year (`prev_minutes`, `prev_league_minutes`, `prev_goal_contributions`, `minutes_trend`).
+
+**Reasoning:** The first dataset had about 15 effective features, several of them near duplicates. European play separates clubs and players within a league (28 % of valuations have European minutes in the window). A second year keeps a regular starter with one injury-hit season apart from a squad player. Appearances start in July 2012, so the two-year lookback is complete from the first valuation in August 2014.
+
+**Evidence:** Spearman ρ with log value: `prev_minutes` 0.57, `subbed_off` 0.55, `europe_minutes` 0.52, `champions_league_minutes` 0.46, `cup_minutes` 0.42, `club_league_position` −0.36. Substitution events are complete for every season; the rise from 2020 reflects the five-substitute rule, not a coverage change.
+
+## 2026-12-15 · Transfer history is not a Stage A feature
+
+**Decision:** No feature is built from the `transfers` table: no previous fees, no number of moves, no time since the last move.
+
+**Reasoning:** The snapshot only holds transfers of players who were still active in 2023 or later. Every population player whose last season is 2022 or earlier has no transfer at all; from 2023 on, almost all have one. A 2014 row with a transfer history therefore tells the model that the player will still be playing nine years later, which was not known in 2014. The share of rows with a known paid fee rises from 17 % (2014/15) to 74 % (2025/26) for the same reason.
+
+**Evidence:**
+
+| Last season of the player | Players | Share with any transfer |
+|---|---|---|
+| 2013 to 2022 | 4,965 | 0 % |
+| 2023 | 729 | 100 % |
+| 2024 | 985 | 79 % |
+| 2025 | 4,785 | 98 % |
+
+**Consequence for Stage B:** transfer fees as a target carry the same selection. Fees from older seasons only cover players whose careers lasted until 2023, so Stage B must be trained and judged with that in mind (for example on recent seasons only).
+
+**Related:** `foot`, `height_in_cm` and `country_of_citizenship` are missing more often for players who stopped before 2023 (about 2 % against 0.4 %). Missing-value indicators for these columns would carry the same signal, so they are imputed without indicators.
+
+## 2026-12-15 · National team data is a limitation
+
+**Decision:** No national team features. International standing is only covered indirectly, through European club competitions.
+
+**Reasoning:** The snapshot holds national team tournament results from 2006, but lineups and appearances only from 2024 (World Cup 2026, Euro 2024, Copa América 2024, Africa Cup of Nations, Asian Cup) and no qualifiers or friendlies. A feature built from them would be zero for every row before 2024, so the model would learn a change in coverage rather than a quality signal. `players.international_caps` is a value at scrape time and leaks.
+
+**Alternatives considered:** No public dataset gives caps per player and date: martj42/international_results has match results without players, RSSSF and Wikipedia list only record holders. A full history would require collecting Transfermarkt national team pages, which is not done in this project.
