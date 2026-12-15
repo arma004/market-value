@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Home-made club Elo: every game since 2012 rates the clubs, so players now carry their club's strength, the level of the opponents they faced and how strong their league is, no outside API needed (#12)
 - The physio's notebook: longest and ongoing runs of missed games, games missed in the last 90 days, and EU status that switches off for UK players when the Brexit transition ends (#6)
 - Europe joins the party: Champions League, Europa League and Conference League minutes, cup minutes, substitutions, the club's league position and a second year of form, all strictly before the valuation date (#6)
 - Transfer fees got a trial and were sent off: they only exist for players still active in 2023, so they would have told 2014 rows how their careers end. The decision log keeps the evidence, and the tests keep them out (#6)

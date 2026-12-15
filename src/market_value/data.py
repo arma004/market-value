@@ -26,6 +26,7 @@ from market_value.config import (
     UK_NATIONS,
     WINDOW_DAYS,
 )
+from market_value.elo import compute_ratings
 from market_value.split import season_of
 
 TOP5_SQL = "(" + ", ".join(f"'{code}'" for code in TOP5_LEAGUES) + ")"
@@ -54,6 +55,12 @@ STEPS = [
            CASE WHEN away_club_goals > home_club_goals THEN 3
                 WHEN away_club_goals = home_club_goals THEN 1 ELSE 0 END
     FROM top5_games
+    """,
+    """
+    CREATE TABLE club_games_top5_league AS
+    SELECT league, date, home_club_id AS club_id FROM top5_games
+    UNION ALL
+    SELECT league, date, away_club_id FROM top5_games
     """,
     # Matchday squads (starting XI and bench) in top-5 league games, and in any competition.
     """
@@ -238,6 +245,68 @@ STEPS = [
     """,
 ]
 
+# Club games of all competitions except national team tournaments, rated with ``elo.compute_ratings``.
+ELO_GAMES_QUERY = """
+SELECT CAST(game_id AS INTEGER) AS game_id, date, competition_id, home_club_id, away_club_id,
+       home_club_goals, away_club_goals
+FROM tm.games
+WHERE coalesce(competition_type, '') <> 'national_team_competition'
+"""
+
+# Features from the Elo table ``game_elo`` (registered from pandas before these run).
+ELO_STEPS = [
+    """
+    CREATE TABLE club_elo_history AS
+    SELECT home_club_id AS club_id, date, home_elo_post AS elo FROM game_elo
+    UNION ALL
+    SELECT away_club_id, date, away_elo_post FROM game_elo
+    """,
+    # Rating of the current club after its last game before the valuation date.
+    f"""
+    CREATE TABLE club_elo AS
+    SELECT p.player_id, p.date, arg_max(h.elo, h.date) AS club_elo
+    FROM population p
+    JOIN club_elo_history h
+      ON h.club_id = p.club_id AND h.date < p.date AND h.date >= p.date - {WINDOW}
+    GROUP BY ALL
+    """,
+    # Level of the games the player played: pre-game rating of the opponent, weighted by minutes.
+    # Only league and UEFA games count; cup opponents from lower divisions have no reliable rating.
+    f"""
+    CREATE TABLE opponent_elo AS
+    SELECT p.player_id, p.date,
+           sum(a.minutes_played * CASE WHEN a.player_club_id = g.home_club_id
+                                       THEN g.away_elo_pre ELSE g.home_elo_pre END)
+               / nullif(sum(a.minutes_played), 0) AS opponent_elo
+    FROM population p
+    JOIN tm.appearances a
+      ON a.player_id = p.player_id AND a.date < p.date AND a.date >= p.date - {WINDOW}
+         AND a.minutes_played > 0
+    JOIN game_elo g ON g.game_id = a.game_id
+    JOIN tm.competitions c ON c.competition_id = a.competition_id
+    WHERE c.type = 'domestic_league'
+       OR (c.sub_type LIKE 'uefa%' AND c.type <> 'national_team_competition')
+    GROUP BY ALL
+    """,
+    # League strength: mean current rating of the clubs that played in the league in the window.
+    f"""
+    CREATE TABLE league_elo AS
+    WITH keys AS (SELECT DISTINCT league, date FROM population),
+    members AS (
+        SELECT DISTINCT k.league, k.date, c.club_id
+        FROM keys k
+        JOIN club_games_top5_league c
+          ON c.league = k.league AND c.date < k.date AND c.date >= k.date - {WINDOW}),
+    latest AS (
+        SELECT m.league, m.date, m.club_id, arg_max(h.elo, h.date) AS elo
+        FROM members m
+        JOIN club_elo_history h ON h.club_id = m.club_id AND h.date < m.date
+        GROUP BY ALL)
+    SELECT league, date, avg(elo) AS league_elo FROM latest GROUP BY ALL
+    """,
+]
+
+
 FINAL_QUERY = """
 SELECT p.player_id, p.date, p.value,
        p.league, p.club_id, p.n_clubs, p.sub_position,
@@ -250,7 +319,7 @@ SELECT p.player_id, p.date, p.value,
        f.minutes - f.prev_minutes AS minutes_trend,
        a.club_league_games, a.longest_absence, a.current_absence, ra.missed_last_90_days,
        least(p.squad_games / nullif(a.club_league_games, 0), 1.0) AS availability,
-       c.club_ppg, cp.club_league_position,
+       c.club_ppg, cp.club_league_position, ce.club_elo, oe.opponent_elo, le.league_elo,
        date_diff('day', pl.date_of_birth, p.date) / 365.25 AS age,
        pl.foot, pl.height_in_cm, pl.country_of_citizenship,
        greatest(p.last_squad_date, coalesce(f.last_appearance_date, p.last_squad_date)) AS last_event_date,
@@ -263,6 +332,9 @@ LEFT JOIN availability a USING (player_id, date)
 LEFT JOIN recent_absences ra USING (player_id, date)
 LEFT JOIN club_strength c USING (player_id, date)
 LEFT JOIN club_position cp USING (player_id, date)
+LEFT JOIN club_elo ce USING (player_id, date)
+LEFT JOIN opponent_elo oe USING (player_id, date)
+LEFT JOIN league_elo le USING (league, date)
 LEFT JOIN tm.players pl USING (player_id)
 ORDER BY p.date, p.player_id
 """
@@ -287,6 +359,12 @@ def build_dataset(db_path: Path = RAW_DB) -> pd.DataFrame:
     con = duckdb.connect()
     con.execute(f"ATTACH '{Path(db_path).as_posix()}' AS tm (READ_ONLY)")
     for statement in STEPS:
+        con.execute(statement)
+    games = con.execute(ELO_GAMES_QUERY).df()
+    game_elo = compute_ratings(games, burn_in_end=pd.Timestamp(START_DATE))
+    con.register("game_elo_view", game_elo)
+    con.execute("CREATE TABLE game_elo AS SELECT * FROM game_elo_view")
+    for statement in ELO_STEPS:
         con.execute(statement)
     df = con.execute(FINAL_QUERY).df()
     con.close()
