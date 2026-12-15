@@ -14,11 +14,10 @@ EXCLUDED_COLUMNS = {
     "market_value_in_eur",
     "current_club_id",
     "player_club_domestic_competition_id",
-    # Transfers are only recorded for players still active in 2023 or later, so any feature built
-    # from them reveals the future course of a career (see the decision log).
+    # The snapshot's transfers are only recorded for players still active in 2023 or later, so its
+    # fees reveal the future course of a career; transfer features come from eordo instead.
     "transfer_fee",
-    "n_transfers",
-    "last_paid_fee",
+    "market_value",
 }
 
 

@@ -46,6 +46,19 @@ Top-5 league ids: `GB1` Premier League, `ES1` LaLiga, `IT1` Serie A, `L1` Bundes
 - `transfers.market_value_in_eur`: allowed for Stage B only, as the value known at the time of the transfer.
 - Any Stage A feature built from `transfers` (fees, number of moves, time since the last move): transfers exist only for players still active in 2023 or later, so their presence reveals how a career continues.
 
+## External sources (`external/`)
+
+Downloaded with `python -m market_value.sources`; nothing in `external/` is tracked or redistributed. Every external value carries the date from which it was public, and features only use values public before the valuation date.
+
+| Folder | Source | Licence / terms | Matching | Public from |
+|---|---|---|---|---|
+| `transfers/` | [eordo/transfermarkt-data](https://github.com/eordo/transfermarkt-data): every transfer of the clubs of eight leagues (top five, Netherlands, Turkey, Saudi Arabia) per season since 1992/93, collected from Transfermarkt club pages | No licence stated; values originate from Transfermarkt. Personal, non-commercial use only | Transfermarkt player id in the data | End of the transfer window: 15 September (summer), 15 February (winter) |
+| `money_league/` | Wikipedia list of the Deloitte Football Money League (top 20 per season, top 30 from 2009/10) | Wikipedia text CC BY-SA 4.0; figures from Deloitte | Club article → Wikidata → Transfermarkt club id (P7223); 100 % of rows | 1 February after the edition's publication year (season X/X+1 is published in January X+2) |
+| `awards/` | Wikipedia: yearly Ballon d'Or pages (with Kopa and Yashin Trophy), Golden Boy, FIFA FIFPRO World 11, player of the month (Premier League, LaLiga, Serie A, Ligue 1), Premier League player of the season | CC BY-SA 4.0 | Player article → Wikidata → Transfermarkt player id (P2446); 100 % of player entries | Ceremony date from the page; otherwise a conservative rule (see `ANNOUNCEMENT_RULES` in `sources/awards.py`) |
+| `wikipedia/` | Wikimedia page view API: monthly user views of each player's English and German article and all redirects to it, from July 2015 | CC0 (page view data) | Transfermarkt player id → Wikidata item → articles | End of each month |
+
+Columns that stay out: `market_value` in the eordo files and any market value in the award or Money League pages.
+
 ## processed/valuations.parquet
 
 Built by `python -m market_value.data` from the snapshot above. One row per valuation in the population (see `docs/decisions.md`): 90,362 rows, 11,464 players, 2014-08-01 to 2026-06-11. Features cover the 365 days before the valuation date, excluding the date itself; the `prev_*` columns cover the year before that (days 366 to 730).
@@ -74,6 +87,12 @@ Built by `python -m market_value.data` from the snapshot above. One row per valu
 | `opponent_elo` | Pre-game Elo of the opponents in the player's league and UEFA games in the window, weighted by minutes; NaN without such minutes |
 | `league_elo` | Mean current Elo of the clubs that played in the league in the window |
 | `n_clubs` | Number of top-5 clubs with a squad in the window |
+| `club_revenue_rank`, `club_revenue_m` | Rank (31 if outside the top 30) and revenue in € million of the current club in the latest Money League |
+| `league_top_revenue_m` | Summed revenue of the league's clubs in the latest Money League top 30 |
+| `n_transfers`, `years_since_transfer` | Moves between clubs (loans included) and years since the latest one; NaN without a recorded move |
+| `last_paid_fee`, `max_paid_fee` | Latest and highest fee of a permanent move; NaN without a paid move |
+| `page_views_12m`, `page_views_3m` | English plus German Wikipedia views in the complete months before the valuation month; NaN if the window starts before July 2015 |
+| `<award>_points`, `<award>_count`, `<award>_years_since` | Per award (`ballon_dor`, `kopa_trophy`, `yashin_trophy`, `world_xi`, `golden_boy`, `player_of_the_month`, `player_of_the_season`): score in the latest edition (ranked: places + 1 − rank, lists: 1, league awards: wins in the last 365 days), career mentions, years since the latest mention. NaN where the award did not exist yet (league awards: in the player's league) |
 | `age` | Age at the valuation date |
 | `foot`, `height_in_cm`, `country_of_citizenship` | Static attributes from `players` |
 | `eu_citizen` | Free movement in the EU at the valuation date (EU, EEA, Switzerland; UK nations until 2020-12-31), from the first citizenship only |

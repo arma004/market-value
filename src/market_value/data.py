@@ -27,6 +27,12 @@ from market_value.config import (
     WINDOW_DAYS,
 )
 from market_value.elo import compute_ratings
+from market_value.external import (
+    award_features,
+    money_league_features,
+    page_view_features,
+    transfer_features,
+)
 from market_value.split import season_of
 
 TOP5_SQL = "(" + ", ".join(f"'{code}'" for code in TOP5_LEAGUES) + ")"
@@ -340,13 +346,15 @@ ORDER BY p.date, p.player_id
 """
 
 
-def build_dataset(db_path: Path = RAW_DB) -> pd.DataFrame:
+def build_dataset(db_path: Path = RAW_DB, with_external: bool = True) -> pd.DataFrame:
     """Return one row per valuation in the modelling population, with as-of features.
 
     Parameters
     ----------
     db_path : Path
         Path to the raw DuckDB snapshot. It is attached read-only and never modified.
+    with_external : bool
+        Add features from the external sources in ``data/external/`` (see ``market_value.sources``).
 
     Returns
     -------
@@ -367,6 +375,10 @@ def build_dataset(db_path: Path = RAW_DB) -> pd.DataFrame:
     for statement in ELO_STEPS:
         con.execute(statement)
     df = con.execute(FINAL_QUERY).df()
+    if with_external:
+        for build in (page_view_features, award_features, transfer_features, money_league_features):
+            features = build(con)
+            df = df.merge(features, on=["player_id", "date"], how="left")
     con.close()
 
     df["date"] = pd.to_datetime(df["date"])
@@ -388,9 +400,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--db", type=Path, default=RAW_DB, help="raw DuckDB snapshot")
     parser.add_argument("--out", type=Path, default=DATASET_PATH, help="output parquet file")
+    parser.add_argument("--snapshot-only", action="store_true", help="skip the external sources")
     args = parser.parse_args()
 
-    df = build_dataset(args.db)
+    df = build_dataset(args.db, with_external=not args.snapshot_only)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     df.to_parquet(args.out, index=False)
     print(

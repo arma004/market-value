@@ -1,12 +1,20 @@
 # Usage
 
+## Download the external sources
+
+```sh
+.venv/bin/python -m market_value.sources
+```
+
+Writes transfers (eordo/transfermarkt-data), the Deloitte Money League and award lists (Wikipedia) and monthly Wikipedia page views to `data/external/`. Files that already exist are skipped; `--refresh` downloads everything again. Each source can also be fetched alone, e.g. `python -m market_value.sources.awards`. The page views take about an hour, because Wikipedia asks for slow, serial requests.
+
 ## Build the modelling dataset
 
 ```sh
 .venv/bin/python -m market_value.data
 ```
 
-This reads `data/raw/transfermarkt_datasets.duckdb` (read-only) and writes `data/processed/valuations.parquet`: one row per valuation of a top-5 league player, with features from the two years before the valuation date (most of them from the last 365 days). Rerun it whenever the raw snapshot is replaced. Other paths can be given with `--db` and `--out`.
+This reads `data/raw/transfermarkt_datasets.duckdb` (read-only) and writes `data/processed/valuations.parquet`: one row per valuation of a top-5 league player, with features from the two years before the valuation date (most of them from the last 365 days). Rerun it whenever the raw snapshot is replaced. Other paths can be given with `--db` and `--out`; `--snapshot-only` skips the external sources.
 
 ## Split the data
 

@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Trophy cabinet unlocked: Ballon d'Or, Kopa and Yashin Trophy, FIFPRO World 11, Golden Boy and player of the month and season, each counted only once the envelope was opened (#9)
+- Transfer fees are back, this time from a source that lists every move per club and season, so a fee no longer gives away how a career ends (#10)
+- Wikipedia page views as a popularity meter: English and German, redirects included, from July 2015 (#11)
+- Follow the money: club revenue rank and league revenue from the Deloitte Money League, available from the day each edition came out (#14)
+- One command, `python -m market_value.sources`, fetches all of it politely (#11)
 - Home-made club Elo: every game since 2012 rates the clubs, so players now carry their club's strength, the level of the opponents they faced and how strong their league is, no outside API needed (#12)
 - The physio's notebook: longest and ongoing runs of missed games, games missed in the last 90 days, and EU status that switches off for UK players when the Brexit transition ends (#6)
 - Europe joins the party: Champions League, Europa League and Conference League minutes, cup minutes, substitutions, the club's league position and a second year of form, all strictly before the valuation date (#6)
