@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from market_value.config import DATASET_PATH, START_DATE, TOP5_LEAGUES, WINDOW_DAYS
+from market_value.config import DATASET_PATH, HISTORY_DAYS, START_DATE, TOP5_LEAGUES
 
 pytestmark = pytest.mark.skipif(not DATASET_PATH.exists(), reason="dataset not built yet")
 
@@ -14,6 +14,11 @@ EXCLUDED_COLUMNS = {
     "market_value_in_eur",
     "current_club_id",
     "player_club_domestic_competition_id",
+    # Transfers are only recorded for players still active in 2023 or later, so any feature built
+    # from them reveals the future course of a career (see the decision log).
+    "transfer_fee",
+    "n_transfers",
+    "last_paid_fee",
 }
 
 
@@ -26,9 +31,10 @@ def test_no_feature_uses_the_valuation_date_or_later(df):
     assert (df.last_event_date < df.date).all()
 
 
-def test_features_stay_inside_the_window(df):
-    oldest_allowed = df.date - pd.Timedelta(days=WINDOW_DAYS)
-    assert (df.last_event_date >= oldest_allowed).all()
+def test_features_stay_inside_the_lookback(df):
+    oldest_allowed = df.date - pd.Timedelta(days=HISTORY_DAYS)
+    assert (df.first_event_date >= oldest_allowed).all()
+    assert (df.first_event_date <= df.last_event_date).all()
 
 
 def test_scrape_time_columns_are_absent(df):
@@ -44,3 +50,25 @@ def test_population_and_target(df):
     assert set(df.league) <= set(TOP5_LEAGUES)
     assert (df.value > 0).all()
     assert df.availability.dropna().between(0, 1).all()
+
+
+def test_minutes_by_competition_add_up(df):
+    assert (df.champions_league_minutes <= df.europe_minutes).all()
+    assert (df.league_minutes + df.europe_minutes + df.cup_minutes <= df.minutes).all()
+    assert (df.minutes_trend == df.minutes - df.prev_minutes).all()
+
+
+def test_club_league_position_is_a_table_rank(df):
+    assert df.club_league_position.dropna().between(1, 20).all()
+
+
+def test_absences_are_consistent(df):
+    assert (df.current_absence <= df.longest_absence).all()
+    assert (df.longest_absence <= df.club_league_games).all()
+    assert (df.missed_last_90_days <= df.club_league_games).all()
+
+
+def test_uk_players_lose_eu_status_after_brexit(df):
+    england = df[df.country_of_citizenship == "England"]
+    assert england.loc[england.date < "2021-01-01", "eu_citizen"].all()
+    assert not england.loc[england.date >= "2021-01-01", "eu_citizen"].any()

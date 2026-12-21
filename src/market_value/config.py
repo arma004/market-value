@@ -18,6 +18,9 @@ TOP5_LEAGUES = {
 
 # Features look back this many days from the valuation date (exclusive of the date itself).
 WINDOW_DAYS = 365
+# Form features also cover the year before the window, so the full lookback is two years
+# (appearances start in July 2012, two years before START_DATE).
+HISTORY_DAYS = 2 * WINDOW_DAYS
 # First valuation date with a full window of top-5 matchday squads behind it (squads start in 2013/14).
 START_DATE = date(2014, 8, 1)
 
@@ -47,3 +50,49 @@ POSITION_GROUPS = {
     "Centre-Forward": "Attack",
     "Second Striker": "Attack",
 }
+
+# Citizenships with free movement in the EU at the valuation date: EU member states (with French and
+# Dutch overseas territories), the EEA and Switzerland. Players from the four UK nations count until
+# the end of the Brexit transition period. Only the first citizenship is known, so dual nationals with
+# an EU passport are missed.
+EU_EEA_CITIZENSHIPS = {
+    "Austria",
+    "Belgium",
+    "Bulgaria",
+    "Croatia",
+    "Cyprus",
+    "Czech Republic",
+    "Denmark",
+    "Estonia",
+    "Finland",
+    "France",
+    "Germany",
+    "Greece",
+    "Hungary",
+    "Ireland",
+    "Italy",
+    "Latvia",
+    "Lithuania",
+    "Luxembourg",
+    "Malta",
+    "Netherlands",
+    "Poland",
+    "Portugal",
+    "Romania",
+    "Slovakia",
+    "Slovenia",
+    "Spain",
+    "Sweden",
+    "French Guiana",
+    "Guadeloupe",
+    "Martinique",
+    "New Caledonia",
+    "Neukaledonien",
+    "Curacao",
+    "Iceland",
+    "Liechtenstein",
+    "Norway",
+    "Switzerland",
+}
+UK_NATIONS = {"England", "Scotland", "Wales", "Northern Ireland"}
+BREXIT_TRANSITION_END = date(2021, 1, 1)
