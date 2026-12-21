@@ -70,6 +70,9 @@ Built by `python -m market_value.data` from the snapshot above. One row per valu
 | `missed_last_90_days` | Club league games without the player in the squad in the last 90 days |
 | `club_ppg` | Points per top-5 league game of the current club |
 | `club_league_position` | Table position of the current club after its last top-5 league game before the valuation |
+| `club_elo` | Elo rating of the current club after its last game before the valuation (`src/market_value/elo.py`) |
+| `opponent_elo` | Pre-game Elo of the opponents in the player's league and UEFA games in the window, weighted by minutes; NaN without such minutes |
+| `league_elo` | Mean current Elo of the clubs that played in the league in the window |
 | `n_clubs` | Number of top-5 clubs with a squad in the window |
 | `age` | Age at the valuation date |
 | `foot`, `height_in_cm`, `country_of_citizenship` | Static attributes from `players` |

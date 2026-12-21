@@ -148,3 +148,13 @@ Each entry records one decision: date, decision, reasoning, alternatives conside
 | Transfer fees from a club-season source | Past fees, market inflation, selling clubs | #10 |
 
 Not obtainable without Opta data: passes, dribbles, duels. Not obtainable at the time of a valuation: contract length, national team caps.
+
+## 2026-12-15 · Club Elo computed from the snapshot
+
+**Decision:** Compute club Elo ratings from the snapshot's games (all club competitions since July 2012) instead of downloading ClubElo. Features: the current club's rating, the minute-weighted pre-game rating of the opponents in league and UEFA games (the "level of games played" from Poli 2024), and league strength as the mean rating of a league's clubs.
+
+**Reasoning:** The ClubElo API (`api.clubelo.com`) timed out on 2026-12-15, and collecting the website page by page is not an acceptable substitute. Computing the ratings ourselves keeps Transfermarkt club ids (no name matching), updates with every snapshot and is as-of by construction: the rating before a game uses earlier games only.
+
+**Method:** World Football Elo update (K = 20, home advantage 65, larger steps for wider goal differences). A club seen for the first time starts at the mean of the three lowest ratings in its competition, since newcomers are usually promoted sides. A first pass over the games before 2014-08-01 (the first valuation date) seeds the final pass, so ratings do not all start equal; the seeds use no game on or after that date. Cup games against lower-division clubs count for the clubs' ratings but not for `opponent_elo`, because clubs that only appear in cups have no reliable rating.
+
+**Evidence:** Against the current ClubElo ranking for 26 top clubs matched by name: Pearson 0.91, Spearman 0.86. League strength follows the market drift (Premier League 1456 in 2014/15, 1597 in 2025/26). Spearman ρ with log value: `club_elo` 0.45, `opponent_elo` 0.23, `league_elo` 0.19.

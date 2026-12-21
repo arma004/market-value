@@ -72,3 +72,9 @@ def test_uk_players_lose_eu_status_after_brexit(df):
     england = df[df.country_of_citizenship == "England"]
     assert england.loc[england.date < "2021-01-01", "eu_citizen"].all()
     assert not england.loc[england.date >= "2021-01-01", "eu_citizen"].any()
+
+
+def test_elo_features_are_plausible(df):
+    assert df.club_elo.notna().all()
+    assert df.league_elo.between(1300, 1800).all()
+    assert df.opponent_elo.dropna().between(500, 2200).all()
