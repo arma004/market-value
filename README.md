@@ -28,12 +28,13 @@ Download the raw snapshot and the external sources, build the modelling dataset 
 ```sh
 curl -L --fail -o data/raw/transfermarkt_datasets.duckdb \
   https://pub-e682421888d945d684bcae8890b0ec20.r2.dev/data/transfermarkt-datasets.duckdb
+export MARKET_VALUE_CONTACT="you@example.org"
 .venv/bin/python -m market_value.sources
 .venv/bin/python -m market_value.data
 .venv/bin/python -m pytest
 ```
 
-The external download takes about an hour, almost all of it Wikipedia page views fetched at a polite rate. `python -m market_value.data --snapshot-only` builds the dataset without them.
+The external download takes about four hours, almost all of it Wikipedia page views at the rate Wikimedia allows; it needs a contact (email or URL) for its user agent and resumes where it stopped. `python -m market_value.data --snapshot-only` builds the dataset without them.
 
 The builder writes `data/processed/valuations.parquet`: 90,362 valuations of 11,464 players (August 2014 to June 2026), each with features from the two years before the valuation date. Splitting is time-based: season 2025/26 is the test set, and the four seasons before it serve as expanding-window validation folds (see [usage](docs/usage.md)).
 

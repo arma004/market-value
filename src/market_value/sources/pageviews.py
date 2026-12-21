@@ -17,13 +17,16 @@ import duckdb
 import pandas as pd
 
 from market_value.config import EXTERNAL_DIR, RAW_DB, TOP5_LEAGUES
-from market_value.sources.http import Client
+from market_value.sources.http import CONTACT, Client
 from market_value.sources.wikidata import LANGUAGES, articles_for_players
 
 OUT_DIR = EXTERNAL_DIR / "wikipedia"
 LINKS_PATH = OUT_DIR / "player_articles.csv"
 VIEWS_PATH = OUT_DIR / "pageviews_monthly.parquet"
 REDIRECTS_PATH = OUT_DIR / "article_titles.csv"
+# Views are fetched in parts that are saved as they finish, so an interrupted download resumes.
+PARTS_DIR = OUT_DIR / "parts"
+PART_SIZE = 1000
 FIRST_MONTH = date(2015, 7, 1)
 REST = "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article"
 
@@ -81,7 +84,7 @@ def monthly_views(lang: str, title: str, end: date, client: Client) -> list[tupl
     return [(item["timestamp"][:8], item["views"]) for item in response.json()["items"]]
 
 
-def download(db_path: Path = RAW_DB, end: date | None = None, workers: int = 6) -> pd.DataFrame:
+def download(db_path: Path = RAW_DB, end: date | None = None, workers: int = 3) -> pd.DataFrame:
     """Fetch links and monthly views for all top-5 players and write them to ``OUT_DIR``."""
     # Last complete month, so no partial month is ever stored.
     end = end or (date.today().replace(day=1) - timedelta(days=1)).replace(day=1)
@@ -92,9 +95,12 @@ def download(db_path: Path = RAW_DB, end: date | None = None, workers: int = 6) 
         links = articles_for_players(top5_players(db_path))
         links.to_csv(LINKS_PATH, index=False)
 
-    # The action API asks for serial, slow requests; the page view API allows a higher rate.
+    # Wikimedia allows 200 requests per minute to a client with a contact in its user agent
+    # (10 without) and at most 3 parallel requests.
+    if not CONTACT:
+        raise SystemExit("Set MARKET_VALUE_CONTACT to an email or URL; Wikimedia throttles anonymous bots.")
     wiki_api = Client(min_interval=1.0)
-    client = Client(min_interval=0.04)
+    client = Client(min_interval=0.32)
     if REDIRECTS_PATH.exists():
         titles = pd.read_csv(REDIRECTS_PATH)
     else:
@@ -112,14 +118,23 @@ def download(db_path: Path = RAW_DB, end: date | None = None, workers: int = 6) 
         player_id, lang, name = job
         return [(player_id, lang, month, views) for month, views in monthly_views(lang, name, end, client)]
 
-    rows = []
+    PARTS_DIR.mkdir(exist_ok=True)
+    columns = ["player_id", "lang", "month", "views"]
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        for i, result in enumerate(pool.map(fetch, jobs), start=1):
-            rows.extend(result)
-            if i % 5000 == 0:
-                print(f"page views: {i:,}/{len(jobs):,} titles", flush=True)
+        for first in range(0, len(jobs), PART_SIZE):
+            part = PARTS_DIR / f"{end:%Y%m}_{first // PART_SIZE:04d}.parquet"
+            if part.exists():
+                continue
+            batch = jobs[first : first + PART_SIZE]
+            rows = [row for result in pool.map(fetch, batch) for row in result]
+            pd.DataFrame(rows, columns=columns).to_parquet(part, index=False)
+            print(
+                f"page views: {first + len(batch):,}/{len(jobs):,} titles, {client.retried} retries",
+                flush=True,
+            )
 
-    views = pd.DataFrame(rows, columns=["player_id", "lang", "month", "views"])
+    parts = sorted(PARTS_DIR.glob(f"{end:%Y%m}_*.parquet"))
+    views = pd.concat([pd.read_parquet(p) for p in parts], ignore_index=True)
     views["month"] = pd.to_datetime(views["month"], format="%Y%m%d")
     views = views.groupby(["player_id", "lang", "month"], as_index=False)["views"].sum()
     views.to_parquet(VIEWS_PATH, index=False)

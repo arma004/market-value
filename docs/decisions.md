@@ -205,3 +205,11 @@ A first version of this check, without the 200-day limit, showed a gap from 2018
 - **Understat (#7):** the site answered every request with a maintenance page on 2026-12-15, and no public copy of its per-match data exists. Automated access was not forced.
 - **EA FIFA/FC ratings (#13):** free downloads with update dates end in September 2023 (FIFA 15 to FC 24); FC 25 and FC 26 are only on Kaggle, which needs an account. Without current ratings the variant could not be compared fairly on 2024/25 or used for current predictions.
 - **ClubElo API (#12):** timed out; replaced by Elo ratings computed from the snapshot.
+
+## 2026-12-21 · Page views at Wikimedia's rate limit
+
+**Decision:** Fetch page views at 200 requests per minute with at most three parallel requests, with a contact address taken from the `MARKET_VALUE_CONTACT` environment variable, and save progress every 1,000 titles.
+
+**Reasoning:** Since 2026 Wikimedia allows 10 requests per minute to bots without a contact in the user agent and 200 per minute to bots with one; a first run without a contact was throttled and stalled. Redirects stay in, because views under an article's former title would otherwise be lost, which is why the download takes about four hours. The contact stays out of the repo.
+
+**Alternative considered:** the monthly page view dumps; they hold every article of every wiki, several gigabytes per month for more than ten years.
