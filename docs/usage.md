@@ -52,6 +52,14 @@ print(-scores["test_score"])       # MAE on the log10 scale per validation seaso
 
 `build_model` returns an unfitted pipeline from raw dataset columns to `log10(value)`. Every step that learns from data is inside it, so cross-validation fits it on the training seasons of each fold only.
 
+## Compare models in the season folds
+
+```sh
+.venv/bin/python -m market_value.evaluate
+```
+
+Fits the overall median, the lookup baseline (median per league × position × age band), Ridge and gradient boosting on the training seasons of each fold and scores the validation season: MAE on the log10 scale, bias, median absolute percentage error overall and per value band, and MAE for known and new players. Writes `reports/cv_results.csv` and `reports/cv_results.md`. The test season is never scored here.
+
 ## Rerun the notebooks
 
 ```sh
