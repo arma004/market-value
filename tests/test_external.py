@@ -88,6 +88,7 @@ def test_money_league_uses_the_latest_published_edition(con):
     assert row.club_revenue_rank == 2
     assert row.club_revenue_m == 400
     assert row.league_top_revenue_m == 900
+    assert row.market_index_m == 900
     serie_a = out.loc[(2, pd.Timestamp("2017-01-15"))]
     assert serie_a.league_top_revenue_m == 0
 
