@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Preprocessing that knows why a value is missing: "never" gets its meaning, "not yet invented" stays a gap for the trees, and every imputer only learns from the training seasons. Two pipelines, gradient boosting and Ridge, are ready for kick-off (#22)
+- A market index from Money League revenue, kept on the bench: dividing values by it counted inflation twice, so the plain target won the trial (#22)
 - A second notebook takes every feature to the scouting desk: why values are missing, which ones are lopsided or twins, how much each one says on its own, and how the market's inflation can be tracked without peeking at market values (#20)
 - Trophy cabinet unlocked: Ballon d'Or, Kopa and Yashin Trophy, FIFPRO World 11, Golden Boy and player of the month and season, each counted only once the envelope was opened (#9)
 - Transfer fees are back, this time from a source that lists every move per club and season, so a fee no longer gives away how a career ends (#10)

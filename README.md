@@ -45,6 +45,7 @@ The builder writes `data/processed/valuations.parquet`: 90,362 valuations of 11,
 - DuckDB for building features from the raw snapshot
 - requests and lxml for the external sources (Wikipedia, Wikidata, Wikimedia page views, GitHub)
 - pandas, NumPy, PyArrow
+- scikit-learn for the preprocessing pipelines and models
 - matplotlib and Jupyter for the exploration notebook
 - pytest and ruff
 
@@ -65,6 +66,7 @@ src/market_value/
   data.py       builds the dataset; every feature is taken from before the valuation date
   elo.py        club Elo ratings computed from the snapshot's games
   external.py   as-of features from the external sources
+  preprocessing.py  model pipelines: gaps by cause, transforms, encoding, optional drift adjustment
   sources/      downloaders for transfers, Money League, awards and page views
   split.py      test split and expanding-window validation folds
 tests/          split, Elo and external-feature tests (synthetic) and leakage checks on the built dataset

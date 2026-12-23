@@ -33,6 +33,25 @@ print(fold_summary(dev, folds))
 
 `folds` can be passed directly as `cv=folds` to scikit-learn's `cross_validate`, `GridSearchCV` or `RandomizedSearchCV`. Fit every preprocessing step inside the pipeline that is cross-validated, never on `dev` as a whole.
 
+## Fit a model
+
+```python
+import pandas as pd
+from sklearn.model_selection import cross_validate
+
+from market_value.config import DATASET_PATH
+from market_value.preprocessing import TARGET, build_model, model_columns
+from market_value.split import season_folds, split_test
+
+dev, test = split_test(pd.read_parquet(DATASET_PATH))
+X, y = dev[model_columns()], dev[TARGET]
+model = build_model("boosting")    # or "ridge"; adjust_drift=True divides by the Money League index
+scores = cross_validate(model, X, y, cv=season_folds(dev), scoring="neg_mean_absolute_error")
+print(-scores["test_score"])       # MAE on the log10 scale per validation season
+```
+
+`build_model` returns an unfitted pipeline from raw dataset columns to `log10(value)`. Every step that learns from data is inside it, so cross-validation fits it on the training seasons of each fold only.
+
 ## Rerun the notebooks
 
 ```sh

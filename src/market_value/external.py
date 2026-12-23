@@ -145,7 +145,8 @@ def money_league_features(con: duckdb.DuckDBPyConnection, table: pd.DataFrame | 
 
     ``club_revenue_rank`` is the club's rank (31 if not among the top 30), ``club_revenue_m`` its
     revenue in € million (NaN if not listed) and ``league_top_revenue_m`` the summed revenue of the
-    league's clubs in the top 30.
+    league's clubs in the top 30. ``market_index_m`` is the summed revenue of the whole top 30, the
+    market index used to take the drift out of the target.
     """
     if table is None:
         table = pd.read_csv(
@@ -159,15 +160,18 @@ def money_league_features(con: duckdb.DuckDBPyConnection, table: pd.DataFrame | 
         latest AS (SELECT p.player_id, p.date, max(e.known_from) AS known_from
                    FROM population p JOIN editions e ON e.known_from < p.date GROUP BY ALL),
         leagues AS (SELECT known_from, league, sum(revenue_m) AS revenue FROM money_raw
-                    WHERE league IS NOT NULL GROUP BY ALL)
+                    WHERE league IS NOT NULL GROUP BY ALL),
+        totals AS (SELECT known_from, sum(revenue_m) AS revenue FROM money_raw GROUP BY ALL)
         SELECT p.player_id, p.date,
                CASE WHEN l.known_from IS NOT NULL THEN coalesce(c.rank, 31) END AS club_revenue_rank,
                c.revenue_m AS club_revenue_m,
-               CASE WHEN l.known_from IS NOT NULL THEN coalesce(g.revenue, 0) END AS league_top_revenue_m
+               CASE WHEN l.known_from IS NOT NULL THEN coalesce(g.revenue, 0) END AS league_top_revenue_m,
+               t.revenue AS market_index_m
         FROM population p
         LEFT JOIN latest l USING (player_id, date)
         LEFT JOIN money_raw c ON c.known_from = l.known_from AND c.club_id = p.club_id
         LEFT JOIN leagues g ON g.known_from = l.known_from AND g.league = p.league
+        LEFT JOIN totals t ON t.known_from = l.known_from
         """
     ).df()
     con.unregister("money_raw")

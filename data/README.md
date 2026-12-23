@@ -89,6 +89,7 @@ Built by `python -m market_value.data` from the snapshot above. One row per valu
 | `n_clubs` | Number of top-5 clubs with a squad in the window |
 | `club_revenue_rank`, `club_revenue_m` | Rank (31 if outside the top 30) and revenue in € million of the current club in the latest Money League |
 | `league_top_revenue_m` | Summed revenue of the league's clubs in the latest Money League top 30 |
+| `market_index_m` | Summed revenue of the whole Money League top 30 in the latest edition; a market index, not a model input (used only by the optional drift adjustment) |
 | `n_transfers`, `years_since_transfer` | Moves between clubs (loans included) and years since the latest one; NaN without a recorded move |
 | `last_paid_fee`, `max_paid_fee` | Latest and highest fee of a permanent move; NaN without a paid move |
 | `page_views_12m`, `page_views_3m` | English plus German Wikipedia views in the complete months before the valuation month; NaN if the window starts before July 2015 |

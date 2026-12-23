@@ -17,6 +17,7 @@ dependencies = [
     "pyarrow>=17",
     "requests>=2.31",
     "lxml>=5.0",
+    "scikit-learn>=1.6",
 ]
 
 [project.optional-dependencies]

@@ -227,3 +227,28 @@ A first version of this check, without the 200-day limit, showed a gap from 2018
 | third to highest | 0.0 % | 0.0 % |
 
 Raw zero-view shares are higher for players who stopped earlier (4 to 16 % against 2 to 5 % per season), but at equal value the gap disappears, so it reflects lower values, not later careers. Page views have a Spearman ρ of 0.72 with the log value. They are NaN for the 2014/15 and 2015/16 valuations, whose twelve-month window starts before July 2015.
+
+## 2026-12-23 · Preprocessing plan
+
+**Decision** (agreed after the feature analysis in notebook 02, implemented in `preprocessing.py`):
+
+- **Structural gaps** (nothing to measure) get their meaning before any fitting: no paid transfer = fee 0, never moved or never on an award list = 30 years since (longer than the longest gap seen, 18.8 years), plus `has_paid_fee` and `has_moved`.
+- **Calendar gaps** (source did not exist yet) stay NaN for gradient boosting; Ridge gets the training median plus a missing indicator.
+- **Profile gaps** (under 1 %) are imputed with the median or most frequent value, without an indicator, because profile gaps are slightly more common for players who stopped earlier.
+- **Transforms:** `log10(1 + x)` and standard scaling for Ridge only; trees get raw values.
+- **Encoding:** one-hot for league, position, sub-position, foot and citizenship; levels below 0.2 % of the training rows and unseen levels are pooled into one level.
+- **Dropped:** `club_revenue_m` (73 % missing, ρ = −0.93 with `club_revenue_rank`).
+- Every step that learns from data is inside the pipeline, so it is fitted on the training seasons of each fold only.
+
+**Market drift:** the plan was to model `log10(value) − log10(market index)` with the Money League revenue index and keep it only if it beats the plain target in the season folds. It does not:
+
+| Model | Target | MAE 2021/22 | 2022/23 | 2023/24 | 2024/25 | Mean | Mean signed error 2024/25 |
+|---|---|---|---|---|---|---|---|
+| Gradient boosting | plain | 0.161 | 0.165 | 0.167 | 0.165 | **0.165** | −0.015 |
+| Gradient boosting | index-adjusted | 0.161 | 0.166 | 0.170 | 0.169 | 0.167 | +0.057 |
+| Ridge | plain | 0.210 | 0.224 | 0.228 | 0.225 | 0.222 | |
+| Ridge | index-adjusted | 0.210 | 0.222 | 0.228 | 0.227 | 0.222 | |
+
+(MAE on the log10 scale, default hyperparameters.) The plain boosting model is only slightly too low in the later seasons (about 3 %), the adjusted one is up to 14 % too high: fees, page views and league revenue already rise with the market, so the index counts the drift twice. The plain target is the default; the adjustment stays available as `adjust_drift=True` for later checks.
+
+**Watch:** the plain model's bias grows slightly towards the later folds (−0.013, −0.015); the test season will show whether it keeps growing.
