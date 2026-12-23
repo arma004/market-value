@@ -25,3 +25,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 - Moved to Python 3.12 and an installable package; positions now come from the lineups of the time instead of today's player profile (#4)
+
+### Fixed
+- Honest clocks: the docs now say the page view download takes at least four hours, since the first full run needed about 41 with interruptions (#18)
+- The exploration notebook passes the linter now, same results, tidier code (#18)
