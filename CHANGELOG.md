@@ -18,6 +18,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - A time-based split that respects the calendar: season 2025/26 stays locked away for the final whistle, and four expanding-window folds handle validation (#4)
 - Tests that blow the whistle if a feature ever uses information from on or after the valuation date (#4)
 - First look under the hood: an exploration notebook that finds out who really counts as a top-5 league player, why valuations seemed to vanish in 2024 (spoiler: the youth teams went quiet), and what that means for the split and the features (#2)
+
+### Fixed
+- Honest clocks: the docs now say the page view download takes at least four hours, since the first full run needed about 41 with interruptions (#18)
+- The exploration notebook passes the linter now, same results, tidier code (#18)
 - Availability from matchday squads stands in for injury data, so a player's time on the sidelines counts without a single scraped medical record (#2)
 - The pitch is marked out: folders for data, notebooks, models and reports, plus issue and pull request templates so every change arrives with its boots laced (#1)
 - A decision log that already settles the big ones: market value first, transfer fee second, and no peeking at past valuations (#1)

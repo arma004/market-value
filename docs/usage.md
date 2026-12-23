@@ -7,7 +7,7 @@ export MARKET_VALUE_CONTACT="you@example.org"   # an email or URL; Wikimedia req
 .venv/bin/python -m market_value.sources
 ```
 
-Writes transfers (eordo/transfermarkt-data), the Deloitte Money League and award lists (Wikipedia) and monthly Wikipedia page views to `data/external/`. Files that already exist are skipped; `--refresh` downloads everything again. Each source can also be fetched alone, e.g. `python -m market_value.sources.awards`. The page views take about four hours: Wikimedia allows 200 requests per minute to a client that names a contact (10 without), and there are about 43,000 article and redirect titles. The download saves its progress every 1,000 titles under `data/external/wikipedia/parts/`, so it can be stopped and restarted.
+Writes transfers (eordo/transfermarkt-data), the Deloitte Money League and award lists (Wikipedia) and monthly Wikipedia page views to `data/external/`. Files that already exist are skipped; `--refresh` downloads everything again. Each source can also be fetched alone, e.g. `python -m market_value.sources.awards`. The page views take at least four hours, and the first full run took about 41 hours with interruptions: Wikimedia allows 200 requests per minute to a client that names a contact (10 without), and there are about 43,000 article and redirect titles. The download saves its progress every 1,000 titles under `data/external/wikipedia/parts/`, so it can be stopped and restarted.
 
 ## Build the modelling dataset
 

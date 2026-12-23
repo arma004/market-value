@@ -35,6 +35,8 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "NPY", "PD"]
+# pivot_table and melt are not drop-in replacements for unstack and stack on an index.
+ignore = ["PD010", "PD013"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "numpy"
