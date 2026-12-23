@@ -33,8 +33,9 @@ print(fold_summary(dev, folds))
 
 `folds` can be passed directly as `cv=folds` to scikit-learn's `cross_validate`, `GridSearchCV` or `RandomizedSearchCV`. Fit every preprocessing step inside the pipeline that is cross-validated, never on `dev` as a whole.
 
-## Rerun the exploration
+## Rerun the notebooks
 
 ```sh
 .venv/bin/jupyter nbconvert --to notebook --execute --inplace notebooks/01_data_exploration.ipynb
+.venv/bin/jupyter nbconvert --to notebook --execute --inplace notebooks/02_feature_analysis.ipynb
 ```

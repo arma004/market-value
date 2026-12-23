@@ -9,6 +9,7 @@ Estimates the market value and transfer fee of players in Europe's top-5 footbal
 | [📖 Usage guide](docs/usage.md) | Building the dataset, splitting it, rerunning the exploration |
 | [🧪 Testing](docs/testing.md) | Split and leakage tests, linting |
 | [📊 Data exploration](notebooks/01_data_exploration.ipynb) | Population, target, time structure, feature signals and modelling implications |
+| [🔎 Feature analysis](notebooks/02_feature_analysis.ipynb) | Missing values by cause, skewness, redundancy, signal, categorical levels and market drift |
 
 ## Description
 
@@ -72,7 +73,7 @@ data/
   external/     downloaded external sources, not tracked
   processed/    valuations.parquet, rebuilt by market_value.data, not tracked
 docs/           decisions, usage, testing
-notebooks/      exploration
+notebooks/      exploration and feature analysis
 reports/
   figures/
 models/         fitted pipelines, not tracked

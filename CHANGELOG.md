@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- A second notebook takes every feature to the scouting desk: why values are missing, which ones are lopsided or twins, how much each one says on its own, and how the market's inflation can be tracked without peeking at market values (#20)
 - Trophy cabinet unlocked: Ballon d'Or, Kopa and Yashin Trophy, FIFPRO World 11, Golden Boy and player of the month and season, each counted only once the envelope was opened (#9)
 - Transfer fees are back, this time from a source that lists every move per club and season, so a fee no longer gives away how a career ends (#10)
 - Wikipedia page views as a popularity meter: English and German, redirects included, from July 2015 (#11)
