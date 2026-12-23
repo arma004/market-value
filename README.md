@@ -67,9 +67,11 @@ src/market_value/
   elo.py        club Elo ratings computed from the snapshot's games
   external.py   as-of features from the external sources
   preprocessing.py  model pipelines: gaps by cause, transforms, encoding, optional drift adjustment
+  baseline.py   lookup baseline: median per league × position × age band
+  evaluate.py   scores models in the season folds, writes reports/cv_results.*
   sources/      downloaders for transfers, Money League, awards and page views
   split.py      test split and expanding-window validation folds
-tests/          split, Elo and external-feature tests (synthetic) and leakage checks on the built dataset
+tests/          split, Elo, external-feature, preprocessing and baseline tests (synthetic) and leakage checks on the built dataset
 data/
   raw/          original snapshot, never edited, not tracked
   external/     downloaded external sources, not tracked
@@ -78,6 +80,7 @@ docs/           decisions, usage, testing
 notebooks/      exploration and feature analysis
 reports/
   figures/
+  cv_results.md season-fold scores of the baseline and the models
 models/         fitted pipelines, not tracked
 ```
 

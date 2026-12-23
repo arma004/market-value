@@ -252,3 +252,20 @@ Raw zero-view shares are higher for players who stopped earlier (4 to 16 % again
 (MAE on the log10 scale, default hyperparameters.) The plain boosting model is only slightly too low in the later seasons (about 3 %), the adjusted one is up to 14 % too high: fees, page views and league revenue already rise with the market, so the index counts the drift twice. The plain target is the default; the adjustment stays available as `adjust_drift=True` for later checks.
 
 **Watch:** the plain model's bias grows slightly towards the later folds (−0.013, −0.015); the test season will show whether it keeps growing.
+
+## 2026-12-23 · Lookup baseline and first comparison
+
+**Baseline:** median `log10(value)` of the training rows per league × position × age band (≤20, 21–23, 24–26, 27–29, 30–32, 33+), falling back to league × position, league and the overall median for empty cells. It is the rule a scout would use without a model.
+
+**Metrics** (validation season of each fold, mean over 2021/22 to 2024/25): MAE on the log10 scale (the training objective), bias, median absolute percentage error (MdAPE) overall and per value band, MAE for players known from the training seasons and for new ones.
+
+| Model | MAE | Bias | MdAPE | MAE known | MAE new | MdAPE <€1m | €1–5m | €5–20m | €20m+ |
+|---|---|---|---|---|---|---|---|---|---|
+| Overall median | 0.585 | −0.047 | 82 % | 0.554 | 0.706 | 775 % | 40 % | 70 % | 90 % |
+| Lookup baseline | 0.484 | −0.105 | 72 % | 0.466 | 0.556 | 294 % | 50 % | 64 % | 84 % |
+| Ridge (default) | 0.221 | −0.009 | 38 % | 0.209 | 0.269 | 61 % | 35 % | 36 % | 36 % |
+| Gradient boosting (default) | **0.164** | −0.006 | **28 %** | 0.153 | 0.211 | 40 % | 30 % | 26 % | 21 % |
+
+**Second check whether ML is needed:** yes. Gradient boosting with default settings cuts the baseline's MAE by two thirds (0.484 to 0.164; a typical error factor of 1.46 instead of 3.0) and its MdAPE from 72 % to 28 %, in every value band and for new players as well. The baseline is worst for cheap players, whose values it overestimates by a factor of 4 at the median, because age, league and position say little about a fringe player.
+
+**Next:** tune gradient boosting and check its feature selection in the season folds (step 7); Ridge stays as the interpretable reference.
