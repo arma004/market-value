@@ -1,12 +1,21 @@
 # Usage
 
+## Download the external sources
+
+```sh
+export MARKET_VALUE_CONTACT="you@example.org"   # an email or URL; Wikimedia requires a contact
+.venv/bin/python -m market_value.sources
+```
+
+Writes transfers (eordo/transfermarkt-data), the Deloitte Money League and award lists (Wikipedia) and monthly Wikipedia page views to `data/external/`. Files that already exist are skipped; `--refresh` downloads everything again. Each source can also be fetched alone, e.g. `python -m market_value.sources.awards`. The page views take about four hours: Wikimedia allows 200 requests per minute to a client that names a contact (10 without), and there are about 43,000 article and redirect titles. The download saves its progress every 1,000 titles under `data/external/wikipedia/parts/`, so it can be stopped and restarted.
+
 ## Build the modelling dataset
 
 ```sh
 .venv/bin/python -m market_value.data
 ```
 
-This reads `data/raw/transfermarkt_datasets.duckdb` (read-only) and writes `data/processed/valuations.parquet`: one row per valuation of a top-5 league player, with features from the two years before the valuation date (most of them from the last 365 days). Rerun it whenever the raw snapshot is replaced. Other paths can be given with `--db` and `--out`.
+This reads `data/raw/transfermarkt_datasets.duckdb` (read-only) and writes `data/processed/valuations.parquet`: one row per valuation of a top-5 league player, with features from the two years before the valuation date (most of them from the last 365 days). Rerun it whenever the raw snapshot is replaced. Other paths can be given with `--db` and `--out`; `--snapshot-only` skips the external sources.
 
 ## Split the data
 

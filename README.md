@@ -12,7 +12,7 @@ Estimates the market value and transfer fee of players in Europe's top-5 footbal
 
 ## Description
 
-Market values for players in the Premier League, LaLiga, Serie A, Bundesliga and Ligue 1 are published as expert and crowd estimates. This project models them from information that is known about a player at a given date: age, position, physical profile, league, club strength, minutes, goals and assists. Past valuations are deliberately left out, so the model explains value instead of tracking it, and large gaps between estimate and listed value point to players worth a closer look.
+Market values for players in the Premier League, LaLiga, Serie A, Bundesliga and Ligue 1 are published as expert and crowd estimates. This project models them from information that is known about a player at a given date: age, position, physical profile, playing time and output in all competitions, absences, club and opponent strength (Elo), club revenue, transfer history, individual awards and Wikipedia popularity. Past valuations are deliberately left out, so the model explains value instead of tracking it, and large gaps between estimate and listed value point to players worth a closer look.
 
 The work runs in two stages:
 
@@ -23,14 +23,18 @@ The pipeline is meant to be rerun whenever new data is available, so predictions
 
 ## Quick start
 
-Download the raw snapshot, build the modelling dataset and check it:
+Download the raw snapshot and the external sources, build the modelling dataset and check it:
 
 ```sh
 curl -L --fail -o data/raw/transfermarkt_datasets.duckdb \
   https://pub-e682421888d945d684bcae8890b0ec20.r2.dev/data/transfermarkt-datasets.duckdb
+export MARKET_VALUE_CONTACT="you@example.org"
+.venv/bin/python -m market_value.sources
 .venv/bin/python -m market_value.data
 .venv/bin/python -m pytest
 ```
+
+The external download takes about four hours, almost all of it Wikipedia page views at the rate Wikimedia allows; it needs a contact (email or URL) for its user agent and resumes where it stopped. `python -m market_value.data --snapshot-only` builds the dataset without them.
 
 The builder writes `data/processed/valuations.parquet`: 90,362 valuations of 11,464 players (August 2014 to June 2026), each with features from the two years before the valuation date. Splitting is time-based: season 2025/26 is the test set, and the four seasons before it serve as expanding-window validation folds (see [usage](docs/usage.md)).
 
@@ -38,6 +42,7 @@ The builder writes `data/processed/valuations.parquet`: 90,362 valuations of 11,
 
 - Python 3.12
 - DuckDB for building features from the raw snapshot
+- requests and lxml for the external sources (Wikipedia, Wikidata, Wikimedia page views, GitHub)
 - pandas, NumPy, PyArrow
 - matplotlib and Jupyter for the exploration notebook
 - pytest and ruff
@@ -57,10 +62,14 @@ python3.12 -m venv .venv
 src/market_value/
   config.py     paths, league codes, window, season and test boundaries
   data.py       builds the dataset; every feature is taken from before the valuation date
+  elo.py        club Elo ratings computed from the snapshot's games
+  external.py   as-of features from the external sources
+  sources/      downloaders for transfers, Money League, awards and page views
   split.py      test split and expanding-window validation folds
-tests/          split tests (synthetic) and leakage checks on the built dataset
+tests/          split, Elo and external-feature tests (synthetic) and leakage checks on the built dataset
 data/
   raw/          original snapshot, never edited, not tracked
+  external/     downloaded external sources, not tracked
   processed/    valuations.parquet, rebuilt by market_value.data, not tracked
 docs/           decisions, usage, testing
 notebooks/      exploration

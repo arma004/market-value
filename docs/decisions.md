@@ -158,3 +158,72 @@ Not obtainable without Opta data: passes, dribbles, duels. Not obtainable at the
 **Method:** World Football Elo update (K = 20, home advantage 65, larger steps for wider goal differences). A club seen for the first time starts at the mean of the three lowest ratings in its competition, since newcomers are usually promoted sides. A first pass over the games before 2014-08-01 (the first valuation date) seeds the final pass, so ratings do not all start equal; the seeds use no game on or after that date. Cup games against lower-division clubs count for the clubs' ratings but not for `opponent_elo`, because clubs that only appear in cups have no reliable rating.
 
 **Evidence:** Against the current ClubElo ranking for 26 top clubs matched by name: Pearson 0.91, Spearman 0.86. League strength follows the market drift (Premier League 1456 in 2014/15, 1597 in 2025/26). Spearman ρ with log value: `club_elo` 0.45, `opponent_elo` 0.23, `league_elo` 0.19.
+
+## 2026-12-16 · Transfer fees from eordo/transfermarkt-data
+
+**Decision:** Build the transfer history (number of moves, years since the latest move, latest and highest paid fee) from eordo/transfermarkt-data instead of the snapshot. A move counts from the end of its transfer window, because the source gives season and window but no day.
+
+**Reasoning:** The source is collected per club and season, so a transfer is listed whatever became of the player later. Unlike the snapshot, its coverage does not depend on the future. It reaches from 1992/93 to 2025/26 and carries Transfermarkt ids, so no name matching is needed.
+
+**Evidence:** moves seen in matchday squads between two clubs of the covered leagues (league games at most 200 days apart, membership taken from the games of that season), and the share eordo knows:
+
+| Season | Players who stopped before 2023 | Players active in 2023 or later |
+|---|---|---|
+| 2014 | 100.0 % | 99.5 % |
+| 2017 | 99.7 % | 99.8 % |
+| 2020 | 99.4 % | 99.8 % |
+| 2022 | 98.6 % | 99.9 % |
+
+A first version of this check, without the 200-day limit, showed a gap from 2018 on. It came from the check itself: players who dropped to a lower division in between appeared to move years after their real transfer, and those players stop earlier more often.
+
+**Alternatives considered:** d2ski/football-transfers-data (same idea, but ends in 2021; the snapshot would have to fill 2021 to 2023 and brings the leak back); ewenme/transfers (ends in 2022, no player ids).
+
+**Limitations:** only moves involving a club of the eight leagues are known, so earlier careers elsewhere are incomplete; the source states no licence and is used for personal analysis only.
+
+## 2026-12-16 · Individual awards
+
+**Decision:** Seven awards from Wikipedia, matched through Wikidata: Ballon d'Or (from 2007), Kopa Trophy (2018), Yashin Trophy (2019), FIFA FIFPRO World 11 (2005), Golden Boy (2003), player of the month (Premier League 1994, Ligue 1 2003, LaLiga 2013, Serie A 2019) and Premier League player of the season (1995). Each award gives three features: points in the latest edition, mentions over the career, years since the latest mention (encoding agreed in #9).
+
+**Announcement dates:** the ceremony date from each Ballon d'Or and The Best page; for lists without a date a rule that is certainly after the announcement (player of the month: first day of the second month after it; player of the season: 1 July; Golden Boy: 31 December; World 11 before 2010: 31 December). The 2020 Ballon d'Or was cancelled and has no edition.
+
+**Missing values:** NaN only before an award's first edition, for league awards before the first edition in the player's league. All award lists are complete per edition, so a player missing from a list was not on it.
+
+**Not available:** Bundesliga player of the month, season awards outside the Premier League and a Champions League team of the season have no list on English Wikipedia.
+
+**Evidence:** all 1,432 player entries resolve to a Transfermarkt id; the World 11 gives exactly eleven players per year (the other links in those cells are clubs, which have no player id).
+
+## 2026-12-16 · Deloitte Money League instead of league revenue reports
+
+**Decision:** Use the Money League list on Wikipedia: the current club's rank (31 outside the top 30) and revenue, and the summed revenue of the league's clubs in the top 30. Each edition counts from 1 February of the year it was published.
+
+**Reasoning:** League revenues are only published in the Deloitte Annual Review PDFs. The Money League gives club-level revenue per season, matched to Transfermarkt club ids through Wikidata (100 % of rows), and its league sums follow the Premier League's growth.
+
+**Limitation:** clubs outside the top 30 carry no revenue; the league sum measures the top of a league, not its whole revenue.
+
+## 2026-12-16 · Sources that could not be added
+
+- **Understat (#7):** the site answered every request with a maintenance page on 2026-12-15, and no public copy of its per-match data exists. Automated access was not forced.
+- **EA FIFA/FC ratings (#13):** free downloads with update dates end in September 2023 (FIFA 15 to FC 24); FC 25 and FC 26 are only on Kaggle, which needs an account. Without current ratings the variant could not be compared fairly on 2024/25 or used for current predictions.
+- **ClubElo API (#12):** timed out; replaced by Elo ratings computed from the snapshot.
+
+## 2026-12-21 · Page views at Wikimedia's rate limit
+
+**Decision:** Fetch page views at 200 requests per minute with at most three parallel requests, with a contact address taken from the `MARKET_VALUE_CONTACT` environment variable, and save progress every 1,000 titles.
+
+**Reasoning:** Since 2026 Wikimedia allows 10 requests per minute to bots without a contact in the user agent and 200 per minute to bots with one; a first run without a contact was throttled and stalled. Redirects stay in, because views under an article's former title would otherwise be lost, which is why the download takes about four hours. The contact stays out of the repo.
+
+**Alternative considered:** the monthly page view dumps; they hold every article of every wiki, several gigabytes per month for more than ten years.
+
+## 2026-12-23 · Page views do not depend on how a career continues
+
+**Check:** a player has page views only if a Wikipedia article is linked to his Transfermarkt id in Wikidata today. If articles of players who later faded were missing more often, zero views would hint at the future.
+
+**Evidence:** players without a linked article, by peak value fifth:
+
+| Peak value fifth | Active in 2023 or later | Stopped before 2023 |
+|---|---|---|
+| lowest | 22.3 % | 16.8 % |
+| second | 1.5 % | 0.3 % |
+| third to highest | 0.0 % | 0.0 % |
+
+Raw zero-view shares are higher for players who stopped earlier (4 to 16 % against 2 to 5 % per season), but at equal value the gap disappears, so it reflects lower values, not later careers. Page views have a Spearman ρ of 0.72 with the log value. They are NaN for the 2014/15 and 2015/16 valuations, whose twelve-month window starts before July 2015.
