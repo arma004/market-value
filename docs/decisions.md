@@ -213,3 +213,17 @@ A first version of this check, without the 200-day limit, showed a gap from 2018
 **Reasoning:** Since 2026 Wikimedia allows 10 requests per minute to bots without a contact in the user agent and 200 per minute to bots with one; a first run without a contact was throttled and stalled. Redirects stay in, because views under an article's former title would otherwise be lost, which is why the download takes about four hours. The contact stays out of the repo.
 
 **Alternative considered:** the monthly page view dumps; they hold every article of every wiki, several gigabytes per month for more than ten years.
+
+## 2026-12-23 · Page views do not depend on how a career continues
+
+**Check:** a player has page views only if a Wikipedia article is linked to his Transfermarkt id in Wikidata today. If articles of players who later faded were missing more often, zero views would hint at the future.
+
+**Evidence:** players without a linked article, by peak value fifth:
+
+| Peak value fifth | Active in 2023 or later | Stopped before 2023 |
+|---|---|---|
+| lowest | 22.3 % | 16.8 % |
+| second | 1.5 % | 0.3 % |
+| third to highest | 0.0 % | 0.0 % |
+
+Raw zero-view shares are higher for players who stopped earlier (4 to 16 % against 2 to 5 % per season), but at equal value the gap disappears, so it reflects lower values, not later careers. Page views have a Spearman ρ of 0.72 with the log value. They are NaN for the 2014/15 and 2015/16 valuations, whose twelve-month window starts before July 2015.
