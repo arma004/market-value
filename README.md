@@ -69,9 +69,10 @@ src/market_value/
   preprocessing.py  model pipelines: gaps by cause, transforms, encoding, optional drift adjustment
   baseline.py   lookup baseline: median per league × position × age band
   evaluate.py   scores models in the season folds, writes reports/cv_results.*
+  tuning.py     hyperparameter search and feature-group ablation in the season folds
   sources/      downloaders for transfers, Money League, awards and page views
   split.py      test split and expanding-window validation folds
-tests/          split, Elo, external-feature, preprocessing and baseline tests (synthetic) and leakage checks on the built dataset
+tests/          split, Elo, external-feature, preprocessing, baseline and tuning tests (synthetic) and leakage checks on the built dataset
 data/
   raw/          original snapshot, never edited, not tracked
   external/     downloaded external sources, not tracked
