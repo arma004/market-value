@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Tuning bench: `python -m market_value.tuning` searches the agreed hyperparameter spaces in the season folds and benches one feature group at a time to see who really earns their place (#26)
 - The benchmark to beat: a lookup baseline (median value per league, position and age band) and `python -m market_value.evaluate`, which scores every model in the season folds. Gradient boosting already cuts the baseline's error by two thirds, before any tuning (#24)
 - Preprocessing that knows why a value is missing: "never" gets its meaning, "not yet invented" stays a gap for the trees, and every imputer only learns from the training seasons. Two pipelines, gradient boosting and Ridge, are ready for kick-off (#22)
 - A market index from Money League revenue, kept on the bench: dividing values by it counted inflation twice, so the plain target won the trial (#22)

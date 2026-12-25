@@ -11,6 +11,7 @@ Writes ``reports/cv_results.csv`` (one row per model and fold) and ``reports/cv_
 """
 
 import argparse
+import json
 
 import numpy as np
 import pandas as pd
@@ -19,22 +20,34 @@ from sklearn.dummy import DummyRegressor
 
 from market_value.baseline import GroupMedianRegressor
 from market_value.config import DATASET_PATH, PROJECT_ROOT
-from market_value.preprocessing import TARGET, build_model, model_columns
+from market_value.preprocessing import FEATURE_GROUPS, TARGET, build_model, model_columns
 from market_value.split import season_folds, split_test
 
 REPORTS_DIR = PROJECT_ROOT / "reports"
+PARAMS_PATH = REPORTS_DIR / "tuned_params.json"
 # Value bands in euros for the percentage error, lower bounds inclusive.
 VALUE_BANDS = {"<1m": (0, 1e6), "1-5m": (1e6, 5e6), "5-20m": (5e6, 20e6), "20m+": (20e6, np.inf)}
 
 
-def candidates() -> dict:
-    """Models compared at the baseline step, all with default settings."""
-    return {
+def tuned_model(kind: str, path=PARAMS_PATH):
+    """The model of ``kind`` with the parameters and feature groups chosen by ``market_value.tuning``."""
+    chosen = json.loads(path.read_text())[kind]
+    drop = [c for group in chosen["drop_groups"] for c in FEATURE_GROUPS[group]]
+    return build_model(kind, drop=drop, **chosen["params"])
+
+
+def candidates(path=PARAMS_PATH) -> dict:
+    """Baselines and models with default settings, plus the tuned models once they exist."""
+    models = {
         "overall median": DummyRegressor(strategy="median"),
         "lookup baseline": GroupMedianRegressor(),
         "ridge": build_model("ridge"),
         "gradient boosting": build_model("boosting"),
     }
+    if path.exists():
+        models["ridge (tuned)"] = tuned_model("ridge", path)
+        models["gradient boosting (tuned)"] = tuned_model("boosting", path)
+    return models
 
 
 def mdape(y_true_log: np.ndarray, y_pred_log: np.ndarray) -> float:

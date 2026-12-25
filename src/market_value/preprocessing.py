@@ -67,6 +67,28 @@ LOG_FEATURES = [
     "n_transfers", "years_since_transfer", "last_paid_fee", "max_paid_fee", "page_views_12m",
     "page_views_3m", *AWARD_SCORES,
 ]  # fmt: skip
+# Groups for the feature-group ablation; together they cover every column the model sees.
+FEATURE_GROUPS = {
+    "profile": ["age", "height_in_cm", "eu_citizen", "foot", "country_of_citizenship"],
+    "position": ["position", "sub_position"],
+    "playing time": [
+        "squad_games", "starts", "minutes", "league_minutes", "europe_minutes", "champions_league_minutes",
+        "cup_minutes", "subbed_on", "subbed_off", "prev_minutes", "prev_league_minutes", "minutes_trend",
+        "n_clubs",
+    ],
+    "output": [
+        "goals", "assists", "europe_goal_contributions", "prev_goal_contributions", "yellow_cards",
+        "red_cards",
+    ],
+    "absences": ["club_league_games", "availability", "longest_absence", "current_absence",
+                 "missed_last_90_days"],
+    "club and league": ["league", "club_ppg", "club_league_position", "club_elo", "opponent_elo",
+                        "league_elo", "club_revenue_rank", "league_top_revenue_m"],
+    "transfers": ["n_transfers", "years_since_transfer", "last_paid_fee", "max_paid_fee", "has_paid_fee",
+                  "has_moved"],
+    "awards": [*AWARD_SCORES, *AWARD_YEARS],
+    "popularity": ["page_views_12m", "page_views_3m"],
+}  # fmt: skip
 INPUT_COLUMNS = CATEGORICAL + PROFILE_NUMERIC + [c for c in NUMERIC if not c.startswith("has_")]
 # In the dataset but not a model input: identifiers, dates, target, duplicates and the index.
 NOT_FEATURES = [
@@ -110,23 +132,28 @@ def _encoder() -> Pipeline:
     )
 
 
-def _tree_columns() -> ColumnTransformer:
+def _keep(columns: list[str], drop: frozenset[str]) -> list[str]:
+    return [c for c in columns if c not in drop]
+
+
+def _tree_columns(drop: frozenset[str]) -> ColumnTransformer:
     return ColumnTransformer(
         [
-            ("categorical", _encoder(), CATEGORICAL),
-            ("profile", SimpleImputer(strategy="median"), PROFILE_NUMERIC),
-            ("numeric", "passthrough", NUMERIC),
+            ("categorical", _encoder(), _keep(CATEGORICAL, drop)),
+            ("profile", SimpleImputer(strategy="median"), _keep(PROFILE_NUMERIC, drop)),
+            ("numeric", "passthrough", _keep(NUMERIC, drop)),
         ],
         verbose_feature_names_out=False,
     )
 
 
-def _linear_columns() -> ColumnTransformer:
-    plain = [c for c in NUMERIC if c not in LOG_FEATURES]
+def _linear_columns(drop: frozenset[str]) -> ColumnTransformer:
+    plain = _keep([c for c in NUMERIC if c not in LOG_FEATURES], drop)
+    profile = make_pipeline(SimpleImputer(strategy="median"), StandardScaler())
     return ColumnTransformer(
         [
-            ("categorical", _encoder(), CATEGORICAL),
-            ("profile", make_pipeline(SimpleImputer(strategy="median"), StandardScaler()), PROFILE_NUMERIC),
+            ("categorical", _encoder(), _keep(CATEGORICAL, drop)),
+            ("profile", profile, _keep(PROFILE_NUMERIC, drop)),
             (
                 "log",
                 make_pipeline(
@@ -134,7 +161,7 @@ def _linear_columns() -> ColumnTransformer:
                     SimpleImputer(strategy="median", add_indicator=True),
                     StandardScaler(),
                 ),
-                LOG_FEATURES,
+                _keep(LOG_FEATURES, drop),
             ),
             (
                 "numeric",
@@ -175,7 +202,7 @@ class DriftAdjustedRegressor(RegressorMixin, BaseEstimator):
         return self.regressor_.predict(X) + self._offset(X)
 
 
-def build_model(kind: str = "boosting", adjust_drift: bool = False, **params):
+def build_model(kind: str = "boosting", adjust_drift: bool = False, drop=(), **params):
     """Return an unfitted pipeline from raw dataset columns to ``log10(value)``.
 
     Parameters
@@ -185,6 +212,9 @@ def build_model(kind: str = "boosting", adjust_drift: bool = False, **params):
         ``ridge``: Ridge on scaled features, long tails log-transformed, gaps imputed with indicators.
     adjust_drift : bool
         Wrap the pipeline in ``DriftAdjustedRegressor`` (target relative to the market index).
+    drop : iterable of str
+        Columns the model leaves out (after the structural fill, so ``has_paid_fee`` and
+        ``has_moved`` can be dropped too); used for the feature-group ablation.
     **params
         Passed to the regressor.
 
@@ -193,11 +223,15 @@ def build_model(kind: str = "boosting", adjust_drift: bool = False, **params):
     sklearn estimator
         Takes ``X = df[model_columns()]`` and ``y = df[TARGET]``.
     """
+    drop = frozenset(drop)
+    unknown = drop - set(INPUT_COLUMNS) - {"has_paid_fee", "has_moved"}
+    if unknown:
+        raise ValueError(f"cannot drop unknown columns {sorted(unknown)}")
     if kind == "boosting":
-        columns = _tree_columns()
+        columns = _tree_columns(drop)
         regressor = HistGradientBoostingRegressor(**{"random_state": RANDOM_STATE, **params})
     elif kind == "ridge":
-        columns = _linear_columns()
+        columns = _linear_columns(drop)
         regressor = Ridge(**params)
     else:
         raise ValueError(f"unknown model kind {kind!r}")
