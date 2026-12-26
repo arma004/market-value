@@ -269,3 +269,26 @@ Raw zero-view shares are higher for players who stopped earlier (4 to 16 % again
 **Second check whether ML is needed:** yes. Gradient boosting with default settings cuts the baseline's MAE by two thirds (0.484 to 0.164; a typical error factor of 1.46 instead of 3.0) and its MdAPE from 72 % to 28 %, in every value band and for new players as well. The baseline is worst for cheap players, whose values it overestimates by a factor of 4 at the median, because age, league and position say little about a fringe player.
 
 **Next:** tune gradient boosting and check its feature selection in the season folds (step 7); Ridge stays as the interpretable reference.
+
+## 2026-12-26 · Tuned gradient boosting, all feature groups kept
+
+**Search** (agreed spaces, season folds, `reports/tuning_*.csv`): 40 random candidates for gradient boosting, an 11-step alpha grid for Ridge. Every one of the 40 boosting candidates beats the default settings (validation MAE 0.151 to 0.160 against 0.164); the default's 100 trees are simply too few. Squared error wins over absolute error (best 0.1511 against 0.1521).
+
+**Chosen** (`reports/tuned_params.json`): learning rate 0.040, 720 trees, 102 leaves, at least 148 rows per leaf, L2 penalty 2.76, 54 % of the features per split, squared error. Ridge: alpha 100.
+
+| Model | MAE | Bias | MdAPE | MAE known | MAE new | MdAPE <€1m | €1–5m | €5–20m | €20m+ |
+|---|---|---|---|---|---|---|---|---|---|
+| Lookup baseline | 0.484 | −0.105 | 72 % | 0.466 | 0.556 | 294 % | 50 % | 64 % | 84 % |
+| Ridge (tuned) | 0.220 | −0.007 | 38 % | 0.208 | 0.270 | 61 % | 34 % | 35 % | 35 % |
+| Gradient boosting (default) | 0.164 | −0.006 | 28 % | 0.153 | 0.211 | 40 % | 30 % | 26 % | 21 % |
+| Gradient boosting (tuned) | **0.151** | −0.003 | **26 %** | 0.137 | 0.205 | 39 % | 28 % | 23 % | 18 % |
+
+The tuned model is better in every validation season (0.150, 0.152, 0.155, 0.148 against 0.161 to 0.167), with a fold standard deviation of 0.003. Tuning barely moves Ridge (0.221 to 0.220).
+
+**Over- or underfitting:** the tuned model fits the training seasons much more closely (train MAE 0.100, validation 0.151, gap 0.052; default: 0.148, 0.164, 0.017). The gap comes with the setup rather than with one lucky candidate: players reappear in many seasons, so a deeper model learns them, and even the most regularised candidates within 0.002 of the best keep a gap of 0.039 or more. As the validation error falls in every fold, the extra capacity is kept. Most of the gain is for known players (0.153 to 0.137); new players improve less (0.211 to 0.205).
+
+**Shrink to the middle:** out-of-fold, the median ratio of predicted to actual value is 1.17 for players under €1m (default 1.20) and 0.91 for players above €20m (default 0.875); 35 % of the €20m+ predictions are too high (default 32 %). The pull towards the middle is slightly weaker but still there.
+
+**Feature groups** (`reports/ablation.csv`, tuned boosting, one group left out at a time): every group earns its place, so none is dropped. Increase in validation MAE without the group: profile +0.053, playing time +0.021, transfers +0.013, popularity +0.010, club and league +0.009, awards +0.006, output +0.003, position +0.002, absences +0.001.
+
+**Next:** tuned gradient boosting is the candidate for the single test on season 2025/26, next to the lookup baseline and tuned Ridge (step 8, after approval).

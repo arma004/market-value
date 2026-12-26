@@ -9,7 +9,7 @@ Writes to ``reports/``:
 
 - ``tuned_params.json``: best parameters per model and the feature groups left out
 - ``tuning_boosting.csv``, ``tuning_ridge.csv``: all search candidates with train and validation MAE
-- ``ablation.csv`` and ``ablation.md``: change in validation MAE when one feature group is left out
+- ``ablation.csv``: change in validation MAE when one feature group is left out
 """
 
 import argparse
