@@ -1,0 +1,20 @@
+{
+  "boosting": {
+    "params": {
+      "l2_regularization": 2.7599918202254337,
+      "learning_rate": 0.03956430137436713,
+      "loss": "squared_error",
+      "max_features": 0.5372753218398854,
+      "max_iter": 720,
+      "max_leaf_nodes": 102,
+      "min_samples_leaf": 148
+    },
+    "drop_groups": []
+  },
+  "ridge": {
+    "params": {
+      "alpha": 100.0
+    },
+    "drop_groups": []
+  }
+}
