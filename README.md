@@ -70,9 +70,10 @@ src/market_value/
   baseline.py   lookup baseline: median per league × position × age band
   evaluate.py   scores models in the season folds, writes reports/cv_results.*
   tuning.py     hyperparameter search and feature-group ablation in the season folds
+  final_test.py scores the frozen models once on the test season, saves the chosen model
   sources/      downloaders for transfers, Money League, awards and page views
   split.py      test split and expanding-window validation folds
-tests/          split, Elo, external-feature, preprocessing, baseline and tuning tests (synthetic) and leakage checks on the built dataset
+tests/          split, Elo, external-feature, preprocessing, baseline, tuning and test-season tests (synthetic) and leakage checks on the built dataset
 data/
   raw/          original snapshot, never edited, not tracked
   external/     downloaded external sources, not tracked
@@ -82,6 +83,7 @@ notebooks/      exploration and feature analysis
 reports/
   figures/
   cv_results.md season-fold scores of the baseline and the models
+  test_results.md  scores on the test season 2025/26
 models/         fitted pipelines, not tracked
 ```
 
