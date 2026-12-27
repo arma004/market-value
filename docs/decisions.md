@@ -314,3 +314,50 @@ Test MdAPE per value band for gradient boosting: 42 % under €1m, 28 % for €1
 - **Shrink to the middle** stays: cheap players are overvalued (bias +0.090 under €1m), expensive ones undervalued (−0.064 above €20m). Star players far above the usual age curve are undervalued the most; for a 32-year-old top striker the model gave about 60 % of the Transfermarkt value.
 
 **Next:** interpret the model (permutation importance, partial dependence for age and minutes) and write the report. Ideas for a later round, to be checked in the season folds and not on this test season: a drift term the trees can extrapolate (for example a linear model on the residual trend), and features for players new to the top-5 leagues (previous league level).
+
+## 2026-12-26 · Second stage: forecast the next market value update
+
+**Question:** can the model forecast the next Transfermarkt update? Not the market value model as it is: it ignores the current value, and "the value stays as it is" already forecasts the next update with a log10 MAE of 0.092 (typical error 17 %), against 0.155 for the market value model. The difference between the model and Transfermarkt barely predicts the next change on its own (Spearman ρ 0.04).
+
+**Decision** (`forecast.py`):
+
+- **Unit and target:** every valuation of a top-5 league player is a forecast origin. The target is `log10(next value / current value)`, the player's next valuation in any league. Origins without a next valuation within 365 days (3 %) are left out. The next update comes after a median of 156 days, mostly in June (27 %) or December (22 %).
+- **Features:** all dataset features of the origin row, plus the current value, the change from the previous valuation, the days since it, and the market value model's gap (estimate minus current value). The current value is allowed here because it is published on the origin date; the rule against past values belongs to the market value model. The days until the next update are not a feature, as they are unknown at the origin.
+- **Leak-free gap:** the estimate for a row in season *s* comes from the tuned market value model fitted on seasons before *s* only. Seasons 2014/15 and 2015/16 have no history and get no gap. The market value model's hyperparameters were tuned on 2021/22 to 2024/25, a mild form of prior knowledge.
+- **Split by the target date:** validation season *s* holds the pairs whose next valuation falls in *s*; training uses only pairs whose next valuation came before *s*. Test: next valuations in 2025/26. Splitting by origin date instead would have covered only 61 % of the test season, because the next update of the last valuations lies after the snapshot. The test season was already used for the market value model, and its result (bias −0.048) is known; nothing in this stage is tuned on it.
+- **Baselines:** "unchanged" and the median change per age band × value band (validation MAE 0.092 and 0.088).
+
+**First comparison** (default settings, validation 2021/22 to 2024/25): gradient boosting reached a MAE of 0.087 and called 53 % of the directions right (down, unchanged, up; changes under 5 % count as unchanged), against 33 % for "unchanged" and 40 % for the lookup.
+
+**The gap:** within every age band, downgrades are more frequent when the model is below Transfermarkt and less frequent when it is above (33+: 69 % against 44 %; `reports/forecast_gap_by_age.md`). Overall the pattern is hidden because older players are downgraded often whatever the gap. In the model the gap adds little (direction 52.8 % against 52.4 % without it, the same MAE), as the boosting model sees the same features as the market value model. It stays in because it costs nothing and makes a forecast explainable.
+
+## 2026-12-26 · Two-part forecast: chance and size
+
+**Problem:** a single regressor predicts the expected change. For players who are then downgraded it predicts −11 % at the median, against −20 % that came; for upgrades +7.5 % against +33 %. That is the correct average, but it does not answer how deep a downgrade goes if it comes.
+
+**Decision:** a two-part model (`TwoPartForecaster`):
+- a gradient boosting classifier gives the chances of a downgrade, no change or an upgrade;
+- two gradient boosting regressors, fitted on downgrades and on upgrades only, give the size if it comes;
+- the weighted sum is the expected change, scored like the single regressor.
+
+The baselines are the shares and median sizes per age band × value band.
+
+**Tuning** (`forecast_tuning.py`, `reports/forecast_tuning_*.csv`):
+- 30 classifier candidates, scored by log loss;
+- 20 candidates each for the two size models and the single regressor.
+
+The spaces are those of the market value model. The classifier gets 100 to 800 rounds, because it grows three trees per round. The size models and the regressor chose the absolute error, which fits their MAE score.
+
+## 2026-12-27 · Pandemic updates left out of the forecast training
+
+**Evidence:** downgrade chances above 60 % were too high (predicted 85 %, actual 72 %). In the season of the spring 2020 updates, 64 % of the next valuations were downgrades, against about 40 % in every other season, because Transfermarkt cut almost every value for the pandemic. The overestimate shrank as that season moved back in time (mean predicted against actual downgrade share: 2021/22 50 % against 42 %, 2024/25 41 % against 42 %).
+
+**Decision:** pairs whose next valuation falls in season 2019/20 stay out of every training set of the forecast (`SHOCK_SEASONS`). Log loss falls from 0.937 to 0.917, better in all four folds; the MAE is unchanged. The chances are now close to the actual shares at the top (predicted 84 %, actual 82 %) and slightly low in the middle (35 % against 43 %).
+
+**Recalibration rejected:**
+- Shifting the chances to the class shares of the latest training season gave 0.915, better in three folds and worse in one.
+- Isotonic calibration on the latest training season gave 0.950, because the classifier then misses that season.
+
+The remaining offsets of 3 to 7 points are as large as the year-to-year swing of the downgrade share (40 to 42 %).
+
+**Hyperparameters kept:** `reports/forecast_params.json` and `reports/forecast_tuning_*.csv` come from the search that still trained on 2019/20. The scores above use these settings with the pandemic season left out. Repeating the search without 2019/20 stays open; `python -m market_value.forecast_tuning` does it.
