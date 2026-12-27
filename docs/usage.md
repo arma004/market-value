@@ -58,7 +58,7 @@ print(-scores["test_score"])       # MAE on the log10 scale per validation seaso
 .venv/bin/python -m market_value.tuning
 ```
 
-Runs the agreed searches in the season folds (40 random candidates for gradient boosting, a grid for Ridge) and then leaves out one feature group at a time from the best boosting model. Takes about an hour. Writes `reports/tuned_params.json`, the candidate tables `reports/tuning_*.csv` and the ablation `reports/ablation.csv`. `--n-iter` changes the number of boosting candidates.
+Runs the agreed searches in the season folds (40 random candidates for gradient boosting, a grid for Ridge) and then leaves out one feature group at a time from the best boosting model. Takes about four hours. Writes `reports/tuned_params.json`, the candidate tables `reports/tuning_*.csv` and the ablation `reports/ablation.csv`. `--n-iter` changes the number of boosting candidates.
 
 ## Compare models in the season folds
 
@@ -67,6 +67,28 @@ Runs the agreed searches in the season folds (40 random candidates for gradient 
 ```
 
 Fits the overall median, the lookup baseline (median per league × position × age band), Ridge and gradient boosting on the training seasons of each fold and scores the validation season: MAE on the log10 scale, bias, median absolute percentage error overall and per value band, and MAE for known and new players. Once `reports/tuned_params.json` exists, the tuned models are scored as well. Writes `reports/cv_results.csv` and `reports/cv_results.md`. The test season is never scored here.
+
+## Score the test season
+
+```sh
+.venv/bin/python -m market_value.final_test
+```
+
+Fits the frozen models (overall median, lookup baseline, tuned Ridge, tuned gradient boosting) on every development season and scores them on the test season 2025/26 with the same metrics, next to their validation means and with the bias per quarter. Writes `reports/test_results.csv`, `reports/test_results.md` and the fitted boosting pipeline `models/gradient_boosting.joblib`. The test season is meant to be scored once: a second run stops unless `--rerun` is passed.
+
+Predict with the saved model:
+
+```python
+import joblib
+import pandas as pd
+
+from market_value.config import DATASET_PATH
+from market_value.preprocessing import model_columns
+
+rows = pd.read_parquet(DATASET_PATH).tail(5)
+model = joblib.load("models/gradient_boosting.joblib")
+print(10 ** model.predict(rows[model_columns()]))   # market values in euros
+```
 
 ## Rerun the notebooks
 

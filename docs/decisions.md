@@ -292,3 +292,25 @@ The tuned model is better in every validation season (0.150, 0.152, 0.155, 0.148
 **Feature groups** (`reports/ablation.csv`, tuned boosting, one group left out at a time): every group earns its place, so none is dropped. Increase in validation MAE without the group: profile +0.053, playing time +0.021, transfers +0.013, popularity +0.010, club and league +0.009, awards +0.006, output +0.003, position +0.002, absences +0.001.
 
 **Next:** tuned gradient boosting is the candidate for the single test on season 2025/26, next to the lookup baseline and tuned Ridge (step 8, after approval).
+
+## 2026-12-26 · Final test on season 2025/26
+
+**Setup:** the models frozen in step 7 were fitted on every development season (2014/15 to 2024/25) and scored once on the 7,346 valuations of the test season (11 August 2025 to 11 June 2026). Nothing was changed afterwards (`reports/test_results.md`).
+
+| Model | Validation MAE | Test MAE | Validation MdAPE | Test MdAPE | Test bias | Test MAE known | Test MAE new |
+|---|---|---|---|---|---|---|---|
+| Overall median | 0.585 | 0.585 | 82 % | 80 % | −0.237 | 0.589 | 0.564 |
+| Lookup baseline | 0.484 | 0.487 | 72 % | 70 % | −0.226 | 0.476 | 0.545 |
+| Ridge (tuned) | 0.220 | 0.231 | 38 % | 39 % | −0.058 | 0.217 | 0.297 |
+| Gradient boosting (tuned) | 0.151 | **0.155** | 26 % | **25 %** | −0.048 | 0.137 | 0.245 |
+
+Test MdAPE per value band for gradient boosting: 42 % under €1m, 28 % for €1–5m, 25 % for €5–20m, 18 % above €20m.
+
+**Second check whether ML is needed:** yes. On the test season gradient boosting cuts the baseline's MAE by 68 % (0.487 to 0.155) and its typical percentage error from 70 % to 25 %, in every value band. It also beats Ridge clearly (0.155 against 0.231), so the less interpretable model earns its place. The test error is close to the validation error (0.155 against 0.151), so the season folds were a fair guide and there is no sign of leakage or overfitting to the folds.
+
+**Weak spots:**
+- **Values drift above the model.** The bias grows from −0.003 in validation to −0.048 on the test season, so the model is about 10 % too low on average. It is largest in March and May 2026 (−0.10 and −0.09); the 33 valuations of August and September 2025 are too few to read. Trees cannot predict beyond the value level of their training seasons, so the rise of the market in 2025/26 is only partly carried by the features (fees, page views, revenue). This is the drift the decision log asked to watch; the Money League adjustment lost in the season folds and was not retried on the test season.
+- **New players are harder.** For players without a development row the MAE is 0.245 (validation 0.205) and the bias −0.124, so they are valued about 25 % too low. They are 16 % of the test rows.
+- **Shrink to the middle** stays: cheap players are overvalued (bias +0.090 under €1m), expensive ones undervalued (−0.064 above €20m). Star players far above the usual age curve are undervalued the most; for a 32-year-old top striker the model gave about 60 % of the Transfermarkt value.
+
+**Next:** interpret the model (permutation importance, partial dependence for age and minutes) and write the report. Ideas for a later round, to be checked in the season folds and not on this test season: a drift term the trees can extrapolate (for example a linear model on the residual trend), and features for players new to the top-5 leagues (previous league level).

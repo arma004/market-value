@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Final whistle: `python -m market_value.final_test` scored the frozen models once on season 2025/26. Gradient boosting keeps its validation form (MAE 0.155, typical error 25 % against the baseline's 70 %), with an honest note that it trails the market by about 10 % and is still shy with newcomers and stars (#29)
 - Tuning results are in: 720 slower, smaller steps beat the default 100 trees in every validation season (MAE 0.164 to 0.151), Ridge stays the steady reference, and every feature group survived the bench test (#26)
 - Tuning bench: `python -m market_value.tuning` searches the agreed hyperparameter spaces in the season folds and benches one feature group at a time to see who really earns their place (#26)
 - The benchmark to beat: a lookup baseline (median value per league, position and age band) and `python -m market_value.evaluate`, which scores every model in the season folds. Gradient boosting already cuts the baseline's error by two thirds, before any tuning (#24)
