@@ -73,6 +73,7 @@ src/market_value/
   final_test.py scores the frozen models once on the test season, saves the chosen model
   forecast.py   forecast of the next update: pairs, leak-free gap, two-part model, target folds
   forecast_tuning.py  hyperparameter search for the forecast parts
+  forecast_final_test.py  scores the frozen forecast once on the 2025/26 pairs
   sources/      downloaders for transfers, Money League, awards and page views
   split.py      test split and expanding-window validation folds
 tests/          split, Elo, external-feature, preprocessing, baseline, tuning, test-season and forecast tests (synthetic) and leakage checks on the built dataset
@@ -86,7 +87,7 @@ reports/
   figures/
   cv_results.md season-fold scores of the baseline and the models
   test_results.md  scores on the test season 2025/26
-  forecast_*.md    next-update forecast: season folds, chances and sizes, gap by age
+  forecast_*.md    next-update forecast: season folds, chances and sizes, gap by age, test results
 models/         fitted pipelines, not tracked
 ```
 

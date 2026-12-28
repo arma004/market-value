@@ -78,7 +78,7 @@ def markdown(table: pd.DataFrame) -> str:
     """A small Markdown table with the index as the first column (no extra dependency)."""
     header = [table.index.name or "", *map(str, table.columns)]
     lines = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
-    for index, row in table.iterrows():
+    for index, *row in table.itertuples(name=None):  # keeps integer columns integer
         cells = [f"{v:.3f}" if isinstance(v, float) else str(v) for v in row]
         lines.append("| " + " | ".join([str(index), *cells]) + " |")
     return "\n".join(lines)

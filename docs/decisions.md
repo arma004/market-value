@@ -360,4 +360,27 @@ The spaces are those of the market value model. The classifier gets 100 to 800 r
 
 The remaining offsets of 3 to 7 points are as large as the year-to-year swing of the downgrade share (40 to 42 %).
 
-**Hyperparameters kept:** `reports/forecast_params.json` and `reports/forecast_tuning_*.csv` come from the search that still trained on 2019/20. The scores above use these settings with the pandemic season left out. Repeating the search without 2019/20 stays open; `python -m market_value.forecast_tuning` does it.
+**Search repeated without 2019/20** (`reports/forecast_tuning_*.csv`, `reports/forecast_params.json`): the size models and the single regressor keep their settings; their best candidates are the same as before. The best classifier is new (732 rounds, 91 leaves, log loss 0.9161), but the three best lie within 0.0005 while the fold standard deviation is 0.015. The third, the earlier choice (443 rounds, 15 leaves, 0.9165), is kept: equally good within the noise, with a train–validation gap of 0.068 instead of 0.175. Validation of the frozen two-part model: log loss 0.917, MAE 0.086, MdAPE 13.9 %, direction 52 %, recall 68 % down and 63 % up.
+
+## 2026-12-28 · Forecast test on the 2025/26 updates
+
+**Setup:** the forecast models frozen above were fitted on every development pair (2019/20 left out) and scored once on the 7,151 pairs whose next valuation falls in season 2025/26 (12 September 2025 to 11 June 2026; `reports/forecast_test_results.md`). Nothing was changed afterwards. 44 % of these updates were downgrades, 28 % no change, 28 % upgrades (development: about 40 / 34 / 27 %).
+
+| Model | Validation MAE | Test MAE | Test MdAPE | Test direction | Recall down | Recall up | Test log loss |
+|---|---|---|---|---|---|---|---|
+| Unchanged | 0.092 | 0.097 | 16.7 % | 28 % | 0 % | 0 % | |
+| Lookup age × value | 0.088 | 0.092 | 14.3 % | 38 % | 26 % | 0 % | 0.978 |
+| Gradient boosting (tuned) | 0.084 | **0.085** | **11.5 %** | 56 % | 66 % | 42 % | |
+| Two-part boosting (tuned) | 0.086 | **0.085** | 12.5 % | **56 %** | **73 %** | **63 %** | **0.857** |
+
+Overall shares: log loss 1.089. Size error within the actual moves, two-part against lookup: 0.036 against 0.040 for downgrades, 0.093 against 0.100 for upgrades.
+
+**Second check whether ML is needed:** yes, for the chances; the expected change alone gains less. The two-part model cuts the log loss of the direction from 0.978 (lookup) to 0.857 and gets the direction right twice as often as "unchanged" (56 % against 28 %). The MAE of the change falls by 12 % against "unchanged" (0.097 to 0.085) and by 8 % against the lookup, the typical error of the next value from 16.7 % to 12.5 %. The test scores are at or better than validation, in line with the steady improvement over the folds (log loss 0.930 in 2021/22 to 0.891 in 2024/25), so there is no sign of leakage or overfitting to the folds.
+
+**Weak spots:**
+- **Downgrades come more often than predicted at the top.** Pairs with a predicted downgrade chance of 80 to 90 % were downgraded in 94 % of the cases (validation: 81 %), those at 60 to 80 % in 71 to 81 %. The test season had more downgrades than any development season except 2019/20.
+- **Winter 2026 rose more than expected.** Updates in the first quarter of 2026 (900 pairs) rose by 0.079 on average (about 20 %); every model is 0.07 to 0.08 too low there. The other quarters are within 0.03.
+- **Only updates that had happened by the snapshot are in the test.** Origins whose next valuation would come after July 2026 are missing, so the test horizons are shorter (median 140 days against 157).
+- **Market value model dependency:** the gap feature uses the market value model, which is about 10 % too low on this season (final test of 2026-12-26).
+
+**Next:** report and interpretation for both stages. Ideas for a later round, to be checked on new seasons and not on this test: a calibration that follows the share of downgrades per update window, and a feature for the time of year of the next update.
