@@ -113,6 +113,14 @@ print(model.predict_proba(latest))       # chance of a downgrade, no change, an 
 print(10 ** model.predict_size(latest))  # value factor if downgraded, if upgraded
 ```
 
+## Score the forecast on the test pairs
+
+```sh
+.venv/bin/python -m market_value.forecast_final_test
+```
+
+Fits both baselines, the tuned single regressor and the tuned two-part model on every development pair (pairs with a next valuation in 2019/20 left out) and scores them once on the pairs whose next valuation falls in 2025/26. Reports the forecast errors next to the validation means of `market_value.forecast`, the bias per quarter of the next valuation, the log loss and size errors of the two-part model against its baselines, and the calibration of the downgrade chance. Writes `reports/forecast_test_results.csv` and `.md`. Like the market value test, a second run stops unless `--rerun` is passed.
+
 ## Rerun the notebooks
 
 ```sh

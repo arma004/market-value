@@ -245,6 +245,55 @@ def tuned_forecasts(path=None) -> dict:
     }
 
 
+def part_scores(model, X_train, y_train, X_valid, y_valid) -> tuple[list[dict], pd.DataFrame]:
+    """Fit the two-part model and its lookup baselines on one training set, score both parts on one
+    validation set.
+
+    Returns
+    -------
+    tuple
+        One row per model with the log loss of the direction and the MAE of the size within the
+        actual downgrades and upgrades; and the downgrade chance of the two-part model next to
+        whether a downgrade came, for the calibration table.
+    """
+    y_train, y_valid = np.asarray(y_train, dtype="float64"), np.asarray(y_valid, dtype="float64")
+    moves, train_moves = direction(y_valid), direction(y_train)
+    fitted = clone(model).fit(X_train, y_train)
+    lookup = DirectionLookupClassifier().fit(X_train, y_train)
+    sizes = [
+        ChangeLookupRegressor().fit(X_train[train_moves == value], y_train[train_moves == value])
+        for value in (-1, 1)
+    ]
+    prior = np.tile([(train_moves == c).mean() for c in DIRECTIONS], (len(y_valid), 1))
+    proba = fitted.predict_proba(X_valid)
+    candidates = {
+        "overall shares": (prior, None),
+        "lookup age x value": (
+            lookup.predict_proba(X_valid),
+            np.column_stack([size.predict(X_valid) for size in sizes]),
+        ),
+        "two-part boosting": (proba, fitted.predict_size(X_valid)),
+    }
+    rows = []
+    for name, (chance, size) in candidates.items():
+        row = {"model": name, "log_loss": log_loss(moves, chance, labels=list(DIRECTIONS))}
+        for column, (part, value) in enumerate((("down", -1), ("up", 1))):
+            hit = moves == value
+            row[f"mae_size_{part}"] = (
+                float(np.mean(np.abs(size[hit, column] - y_valid[hit]))) if size is not None else np.nan
+            )
+        rows.append(row)
+    return rows, pd.DataFrame({"p_down": proba[:, 0], "down": moves == -1})
+
+
+def calibration_table(pooled: pd.DataFrame) -> pd.DataFrame:
+    """Pairs, mean predicted and actual downgrade share per tenth of the predicted chance."""
+    pooled = pooled.assign(bin=pd.cut(pooled["p_down"], np.linspace(0, 1, 11), include_lowest=True))
+    return pooled.groupby("bin", observed=True).agg(
+        pairs=("down", "size"), predicted=("p_down", "mean"), actual=("down", "mean")
+    )
+
+
 def two_part_scores(dev: pd.DataFrame, model=None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Score both parts in the target folds against their lookup baselines.
 
@@ -259,46 +308,10 @@ def two_part_scores(dev: pd.DataFrame, model=None) -> tuple[pd.DataFrame, pd.Dat
     rows, calibration = [], []
     for train, valid in target_folds(dev):
         season = int(dev["target_season"].iloc[valid[0]])
-        moves, train_moves = direction(y[valid]), direction(y[train])
-        fitted = clone(model).fit(X.iloc[train], y[train])
-        lookup = DirectionLookupClassifier().fit(X.iloc[train], y[train])
-        sizes = {
-            name: ChangeLookupRegressor().fit(
-                X.iloc[train][train_moves == value], y[train][train_moves == value]
-            )
-            for name, value in (("down", -1), ("up", 1))
-        }
-        prior = np.tile([(train_moves == c).mean() for c in DIRECTIONS], (len(valid), 1))
-        model_size = fitted.predict_size(X.iloc[valid])
-        candidates = {
-            "overall shares": (prior, None),
-            "lookup age x value": (
-                lookup.predict_proba(X.iloc[valid]),
-                np.column_stack([sizes["down"].predict(X.iloc[valid]), sizes["up"].predict(X.iloc[valid])]),
-            ),
-            "two-part boosting": (fitted.predict_proba(X.iloc[valid]), model_size),
-        }
-        for name, (proba, size) in candidates.items():
-            row = {
-                "model": name,
-                "season": season,
-                "log_loss": log_loss(moves, proba, labels=list(DIRECTIONS)),
-            }
-            for column, (part, value) in enumerate((("down", -1), ("up", 1))):
-                hit = moves == value
-                row[f"mae_size_{part}"] = (
-                    float(np.mean(np.abs(size[hit, column] - y[valid][hit]))) if size is not None else np.nan
-                )
-            rows.append(row)
-        calibration.append(
-            pd.DataFrame({"p_down": fitted.predict_proba(X.iloc[valid])[:, 0], "down": moves == -1})
-        )
-    pooled = pd.concat(calibration)
-    pooled["bin"] = pd.cut(pooled["p_down"], np.linspace(0, 1, 11), include_lowest=True)
-    table = pooled.groupby("bin", observed=True).agg(
-        pairs=("down", "size"), predicted=("p_down", "mean"), actual=("down", "mean")
-    )
-    return pd.DataFrame(rows), table
+        fold_rows, chances = part_scores(model, X.iloc[train], y[train], X.iloc[valid], y[valid])
+        rows += [{**row, "season": season} for row in fold_rows]
+        calibration.append(chances)
+    return pd.DataFrame(rows), calibration_table(pd.concat(calibration))
 
 
 def forecast_columns() -> list[str]:
