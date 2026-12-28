@@ -10,8 +10,8 @@ Pairs grouped by the season of the next valuation, validated on 2021/22 to 2024/
 | gradient boosting without gap | 0.087 | 0.003 | 0.143 | 0.520 | 0.686 | 0.640 |
 | gradient boosting | 0.087 | 0.003 | 0.143 | 0.521 | 0.684 | 0.643 |
 | two-part boosting | 0.087 | 0.002 | 0.142 | 0.525 | 0.688 | 0.652 |
-| gradient boosting (tuned) | 0.084 | -0.011 | 0.131 | 0.516 | 0.588 | 0.350 |
-| two-part boosting (tuned) | 0.086 | 0.002 | 0.140 | 0.524 | 0.674 | 0.637 |
+| gradient boosting (tuned) | 0.084 | -0.012 | 0.129 | 0.517 | 0.586 | 0.340 |
+| two-part boosting (tuned) | 0.086 | 0.002 | 0.139 | 0.524 | 0.678 | 0.632 |
 
 ## MAE per validation season
 
@@ -23,5 +23,5 @@ Pairs grouped by the season of the next valuation, validated on 2021/22 to 2024/
 | gradient boosting without gap | 0.087 | 0.090 | 0.085 | 0.086 |
 | gradient boosting | 0.087 | 0.090 | 0.085 | 0.086 |
 | two-part boosting | 0.086 | 0.089 | 0.085 | 0.086 |
-| gradient boosting (tuned) | 0.082 | 0.087 | 0.084 | 0.084 |
+| gradient boosting (tuned) | 0.082 | 0.087 | 0.083 | 0.084 |
 | two-part boosting (tuned) | 0.086 | 0.089 | 0.084 | 0.085 |
