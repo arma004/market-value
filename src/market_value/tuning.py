@@ -49,9 +49,9 @@ def _plain(value):
     return value.item() if hasattr(value, "item") else value
 
 
-def search(model, space, X, y, folds, n_iter: int | None = None):
+def search(model, space, X, y, folds, n_iter: int | None = None, scoring: str = SCORING):
     """Random search if ``n_iter`` is given, grid search otherwise; returns the fitted search."""
-    common = {"scoring": SCORING, "cv": folds, "return_train_score": True, "refit": False}
+    common = {"scoring": scoring, "cv": folds, "return_train_score": True, "refit": False}
     if n_iter is None:
         searcher = GridSearchCV(model, space, **common)
     else:
@@ -59,17 +59,22 @@ def search(model, space, X, y, folds, n_iter: int | None = None):
     return searcher.fit(X, y)
 
 
-def candidates_table(searcher) -> pd.DataFrame:
-    """One row per candidate: parameters, mean train and validation MAE, gap; best first."""
+def candidates_table(searcher, metric: str = "mae") -> pd.DataFrame:
+    """One row per candidate: parameters, mean train and validation error, gap; best first.
+
+    ``metric`` names the error behind the (negated) scores, such as ``mae`` or ``log_loss``.
+    """
     results = pd.DataFrame(searcher.cv_results_)
     params = results["params"].apply(pd.Series).rename(columns=lambda c: c.removeprefix("model__"))
     table = params.assign(
-        train_mae=-results["mean_train_score"],
-        validation_mae=-results["mean_test_score"],
-        validation_sd=results["std_test_score"],
+        **{
+            f"train_{metric}": -results["mean_train_score"],
+            f"validation_{metric}": -results["mean_test_score"],
+            "validation_sd": results["std_test_score"],
+        }
     )
-    table["gap"] = table["validation_mae"] - table["train_mae"]
-    return table.sort_values("validation_mae").reset_index(drop=True)
+    table["gap"] = table[f"validation_{metric}"] - table[f"train_{metric}"]
+    return table.sort_values(f"validation_{metric}").reset_index(drop=True)
 
 
 def ablation(params: dict, X, y, folds) -> pd.DataFrame:

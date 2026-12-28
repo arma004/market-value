@@ -23,7 +23,7 @@ import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator, RegressorMixin, clone
 from sklearn.compose import ColumnTransformer
-from sklearn.ensemble import HistGradientBoostingRegressor
+from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import Ridge
 from sklearn.pipeline import FunctionTransformer, Pipeline, make_pipeline
@@ -136,19 +136,19 @@ def _keep(columns: list[str], drop: frozenset[str]) -> list[str]:
     return [c for c in columns if c not in drop]
 
 
-def _tree_columns(drop: frozenset[str]) -> ColumnTransformer:
-    return ColumnTransformer(
-        [
-            ("categorical", _encoder(), _keep(CATEGORICAL, drop)),
-            ("profile", SimpleImputer(strategy="median"), _keep(PROFILE_NUMERIC, drop)),
-            ("numeric", "passthrough", _keep(NUMERIC, drop)),
-        ],
-        verbose_feature_names_out=False,
-    )
+def _tree_columns(drop: frozenset[str], extra: tuple[str, ...] = ()) -> ColumnTransformer:
+    parts = [
+        ("categorical", _encoder(), _keep(CATEGORICAL, drop)),
+        ("profile", SimpleImputer(strategy="median"), _keep(PROFILE_NUMERIC, drop)),
+        ("numeric", "passthrough", _keep(NUMERIC, drop)),
+    ]
+    if extra:
+        parts.append(("extra", "passthrough", list(extra)))
+    return ColumnTransformer(parts, verbose_feature_names_out=False)
 
 
-def _linear_columns(drop: frozenset[str]) -> ColumnTransformer:
-    plain = _keep([c for c in NUMERIC if c not in LOG_FEATURES], drop)
+def _linear_columns(drop: frozenset[str], extra: tuple[str, ...] = ()) -> ColumnTransformer:
+    plain = _keep([c for c in NUMERIC if c not in LOG_FEATURES], drop) + list(extra)
     profile = make_pipeline(SimpleImputer(strategy="median"), StandardScaler())
     return ColumnTransformer(
         [
@@ -202,19 +202,23 @@ class DriftAdjustedRegressor(RegressorMixin, BaseEstimator):
         return self.regressor_.predict(X) + self._offset(X)
 
 
-def build_model(kind: str = "boosting", adjust_drift: bool = False, drop=(), **params):
+def build_model(kind: str = "boosting", adjust_drift: bool = False, drop=(), extra=(), **params):
     """Return an unfitted pipeline from raw dataset columns to ``log10(value)``.
 
     Parameters
     ----------
-    kind : {"boosting", "ridge"}
+    kind : {"boosting", "ridge", "boosting_classifier"}
         ``boosting``: HistGradientBoostingRegressor, calendar gaps stay NaN.
+        ``boosting_classifier``: HistGradientBoostingClassifier on the same columns.
         ``ridge``: Ridge on scaled features, long tails log-transformed, gaps imputed with indicators.
     adjust_drift : bool
         Wrap the pipeline in ``DriftAdjustedRegressor`` (target relative to the market index).
     drop : iterable of str
         Columns the model leaves out (after the structural fill, so ``has_paid_fee`` and
         ``has_moved`` can be dropped too); used for the feature-group ablation.
+    extra : iterable of str
+        Further numeric columns of ``X`` used as they are (trees) or imputed and scaled (Ridge),
+        such as the current value in the forecast of the next update.
     **params
         Passed to the regressor.
 
@@ -223,15 +227,18 @@ def build_model(kind: str = "boosting", adjust_drift: bool = False, drop=(), **p
     sklearn estimator
         Takes ``X = df[model_columns()]`` and ``y = df[TARGET]``.
     """
-    drop = frozenset(drop)
+    drop, extra = frozenset(drop), tuple(extra)
     unknown = drop - set(INPUT_COLUMNS) - {"has_paid_fee", "has_moved"}
     if unknown:
         raise ValueError(f"cannot drop unknown columns {sorted(unknown)}")
     if kind == "boosting":
-        columns = _tree_columns(drop)
+        columns = _tree_columns(drop, extra)
         regressor = HistGradientBoostingRegressor(**{"random_state": RANDOM_STATE, **params})
+    elif kind == "boosting_classifier":
+        columns = _tree_columns(drop, extra)
+        regressor = HistGradientBoostingClassifier(**{"random_state": RANDOM_STATE, **params})
     elif kind == "ridge":
-        columns = _linear_columns(drop)
+        columns = _linear_columns(drop, extra)
         regressor = Ridge(**params)
     else:
         raise ValueError(f"unknown model kind {kind!r}")

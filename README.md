@@ -71,9 +71,11 @@ src/market_value/
   evaluate.py   scores models in the season folds, writes reports/cv_results.*
   tuning.py     hyperparameter search and feature-group ablation in the season folds
   final_test.py scores the frozen models once on the test season, saves the chosen model
+  forecast.py   forecast of the next update: pairs, leak-free gap, two-part model, target folds
+  forecast_tuning.py  hyperparameter search for the forecast parts
   sources/      downloaders for transfers, Money League, awards and page views
   split.py      test split and expanding-window validation folds
-tests/          split, Elo, external-feature, preprocessing, baseline, tuning and test-season tests (synthetic) and leakage checks on the built dataset
+tests/          split, Elo, external-feature, preprocessing, baseline, tuning, test-season and forecast tests (synthetic) and leakage checks on the built dataset
 data/
   raw/          original snapshot, never edited, not tracked
   external/     downloaded external sources, not tracked
@@ -84,6 +86,7 @@ reports/
   figures/
   cv_results.md season-fold scores of the baseline and the models
   test_results.md  scores on the test season 2025/26
+  forecast_*.md    next-update forecast: season folds, chances and sizes, gap by age
 models/         fitted pipelines, not tracked
 ```
 

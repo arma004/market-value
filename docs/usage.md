@@ -90,6 +90,29 @@ model = joblib.load("models/gradient_boosting.joblib")
 print(10 ** model.predict(rows[model_columns()]))   # market values in euros
 ```
 
+## Forecast the next update
+
+```sh
+.venv/bin/python -m market_value.forecast_tuning   # optional, about 45 minutes
+.venv/bin/python -m market_value.forecast
+```
+
+`forecast` turns every valuation into a forecast pair (current value, next valuation within 365 days) and scores both baselines ("unchanged" and the median change per age band × value band), Ridge, gradient boosting with and without the market value model's gap, and the two-part model in folds grouped by the season of the next valuation. The first run fits the market value model once per season to get the gap and caches it in `data/processed/model_gap.parquet`; `--refresh-gap` recomputes it. Writes `reports/forecast_cv_results.*`, `reports/forecast_two_part.*` (chances and sizes, calibration) and `reports/forecast_gap_by_age.md`. Once `reports/forecast_params.json` exists, the tuned models are scored as well. `forecast_tuning --only classifier` reruns one search.
+
+Chances and sizes for single pairs:
+
+```python
+from market_value.forecast import forecast_columns, load_pairs, split_forecast_test, training_rows, tuned_forecasts
+
+dev, _ = split_forecast_test(load_pairs())
+model = tuned_forecasts()["two-part boosting (tuned)"]
+train = training_rows(dev)
+model.fit(dev.loc[train, forecast_columns()], dev.loc[train, "log_change"])
+latest = dev.tail(3)[forecast_columns()]
+print(model.predict_proba(latest))       # chance of a downgrade, no change, an upgrade
+print(10 ** model.predict_size(latest))  # value factor if downgraded, if upgraded
+```
+
 ## Rerun the notebooks
 
 ```sh
