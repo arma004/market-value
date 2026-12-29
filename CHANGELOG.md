@@ -33,6 +33,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Data card for the Transfermarkt snapshot, including the columns that stay on the bench because they would leak the answer (#1)
 
 ### Changed
+- Understat is off the team sheet: the site has been on a "come back soon" break since November and no open copy reaches the seasons we are judged on, so expected goals sit this one out (#7)
 - Moved to Python 3.12 and an installable package; positions now come from the lineups of the time instead of today's player profile (#4)
 
 ### Fixed

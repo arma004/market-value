@@ -202,7 +202,7 @@ A first version of this check, without the 200-day limit, showed a gap from 2018
 
 ## 2026-12-16 · Sources that could not be added
 
-- **Understat (#7):** the site answered every request with a maintenance page on 2026-12-15, and no public copy of its per-match data exists. Automated access was not forced.
+- **Understat (#7):** the site answered every request with a maintenance page on 2026-12-15, and no public copy of its per-match data exists. Automated access was not forced. Dropped on 2026-12-29, see below.
 - **EA FIFA/FC ratings (#13):** free downloads with update dates end in September 2023 (FIFA 15 to FC 24); FC 25 and FC 26 are only on Kaggle, which needs an account. Without current ratings the variant could not be compared fairly on 2024/25 or used for current predictions.
 - **ClubElo API (#12):** timed out; replaced by Elo ratings computed from the snapshot.
 
@@ -384,3 +384,11 @@ Overall shares: log loss 1.089. Size error within the actual moves, two-part aga
 - **Market value model dependency:** the gap feature uses the market value model, which is about 10 % too low on this season (final test of 2026-12-26).
 
 **Next:** report and interpretation for both stages. Ideas for a later round, to be checked on new seasons and not on this test: a calibration that follows the share of downgrades per update window, and a feature for the time of year of the next update.
+
+## 2026-12-29 · Understat dropped
+
+**Decision:** shot and chance quality (xG, xA) stays out of both models; issue #7 is closed.
+
+**Reasoning:** understat.com still showed only its holding page on 2026-12-28 (offline since early November 2026, no return date). The public copies end too early or hold the wrong level: player season stats and shots up to 2021/22 (GitHub, no licence), team xG for three leagues up to 2024/25 (Hugging Face, no licence), xG per appearance up to 2020 (Kaggle, CC0). A feature that is missing in the validation and test seasons (2021/22 to 2025/26) cannot be judged there, and the trees would only learn that it is empty in recent seasons.
+
+**Effect:** none on the tested models, which never had it. Goals, assists and minutes from the snapshot remain the output features.
