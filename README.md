@@ -4,6 +4,7 @@ Estimates the market value and transfer fee of players in Europe's top-5 footbal
 
 | | |
 |---|---|
+| [📈 Project report](reports/report.md) | Question, approach, test results, drivers and limitations |
 | [🧠 Technical decisions](docs/decisions.md) | Problem framing, data source and trade-offs |
 | [🗂️ Data](data/README.md) | Source, licence, download and columns excluded from modelling |
 | [📖 Usage guide](docs/usage.md) | Building the dataset, splitting it, rerunning the exploration |
@@ -15,10 +16,22 @@ Estimates the market value and transfer fee of players in Europe's top-5 footbal
 
 Market values for players in the Premier League, LaLiga, Serie A, Bundesliga and Ligue 1 are published as expert and crowd estimates. This project models them from information that is known about a player at a given date: age, position, physical profile, playing time and output in all competitions, absences, club and opponent strength (Elo), club revenue, transfer history, individual awards and Wikipedia popularity. Past valuations are deliberately left out, so the model explains value instead of tracking it, and large gaps between estimate and listed value point to players worth a closer look.
 
-The work runs in two stages:
+The work runs in stages:
 
 1. **Market value:** one row per player and cut-off date, scored against a lookup baseline (median value per league × position × age band).
-2. **Transfer fee:** completed transfers, scored against the baseline fee = market value at the time of transfer.
+2. **Next update:** the chance that the next Transfermarkt update goes down, stays or goes up, and its size, from the current value, the player's record and the market value model's gap to Transfermarkt.
+3. **Transfer fee** (planned): completed transfers, scored against the baseline fee = market value at the time of transfer.
+
+## Results
+
+Each model was scored once on season 2025/26 after it was frozen ([report](reports/report.md)):
+
+| Stage | Model | Test error | Baseline |
+|---|---|---|---|
+| Market value | Gradient boosting | typical error 25 % (log10 MAE 0.155) | lookup: 70 % (0.487) |
+| Next update | Two-part boosting | direction right 56 %, log loss 0.857, next value typically 12.5 % off | unchanged: 28 %, 16.7 %; lookup: log loss 0.978 |
+
+On the test season the market value model is about 10 % below Transfermarkt on average and weaker for young and new players.
 
 The pipeline is meant to be rerun whenever new data is available, so predictions follow the current season.
 
@@ -74,6 +87,7 @@ src/market_value/
   forecast.py   forecast of the next update: pairs, leak-free gap, two-part model, target folds
   forecast_tuning.py  hyperparameter search for the forecast parts
   forecast_final_test.py  scores the frozen forecast once on the 2025/26 pairs
+  interpret.py  feature-group importance, partial dependence, test errors per segment
   sources/      downloaders for transfers, Money League, awards and page views
   split.py      test split and expanding-window validation folds
 tests/          split, Elo, external-feature, preprocessing, baseline, tuning, test-season and forecast tests (synthetic) and leakage checks on the built dataset
@@ -86,6 +100,8 @@ notebooks/      exploration and feature analysis
 reports/
   figures/
   cv_results.md season-fold scores of the baseline and the models
+  report.md     project report: question, approach, results, limitations
+  interpretation.md  what drives both models, where the market value model fails
   test_results.md  scores on the test season 2025/26
   forecast_*.md    next-update forecast: season folds, chances and sizes, gap by age, test results
 models/         fitted pipelines, not tracked
