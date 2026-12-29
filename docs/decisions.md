@@ -392,3 +392,16 @@ Overall shares: log loss 1.089. Size error within the actual moves, two-part aga
 **Reasoning:** understat.com still showed only its holding page on 2026-12-28 (offline since early November 2026, no return date). The public copies end too early or hold the wrong level: player season stats and shots up to 2021/22 (GitHub, no licence), team xG for three leagues up to 2024/25 (Hugging Face, no licence), xG per appearance up to 2020 (Kaggle, CC0). A feature that is missing in the validation and test seasons (2021/22 to 2025/26) cannot be judged there, and the trees would only learn that it is empty in recent seasons.
 
 **Effect:** none on the tested models, which never had it. Goals, assists and minutes from the snapshot remain the output features.
+
+## 2026-12-29 · Interpretation on the last validation season
+
+**Decision:** what the models rely on is measured by shuffling one feature group at a time on season 2024/25, with models fitted on the seasons before it (`market_value.interpret`, `reports/interpretation.md`). Errors per segment are read from the test season, as reporting only.
+
+**Reasoning:** groups keep correlated columns together (for example minutes and starts), so their effect is not split between twins. The validation season keeps the test season out of any further reasoning about features. Unlike the ablation of 2026-12-26, which refits without a group, shuffling shows how much the fitted model leans on a group.
+
+**Alternatives considered:** SHAP values would explain single predictions but add a dependency; importance on the test season would be allowed now that the models are frozen, but it would invite feature changes judged on that season.
+
+**Findings:**
+- **Market value:** playing time +0.27 log10 MAE, profile +0.15, popularity +0.09, transfers +0.07, club and league +0.06, output +0.03, the rest below +0.01.
+- **Forecast:** current value and last update +0.16 log loss, profile +0.11, every other group +0.01 or less; the model gap +0.009.
+- **Test-season weak spots:** players aged 20 or younger (bias −0.131), new players (−0.124), Serie A (−0.084) and the Bundesliga (−0.078).
