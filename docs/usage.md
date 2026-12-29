@@ -121,6 +121,14 @@ print(10 ** model.predict_size(latest))  # value factor if downgraded, if upgrad
 
 Fits both baselines, the tuned single regressor and the tuned two-part model on every development pair (pairs with a next valuation in 2019/20 left out) and scores them once on the pairs whose next valuation falls in 2025/26. Reports the forecast errors next to the validation means of `market_value.forecast`, the bias per quarter of the next valuation, the log loss and size errors of the two-part model against its baselines, and the calibration of the downgrade chance. Writes `reports/forecast_test_results.csv` and `.md`. Like the market value test, a second run stops unless `--rerun` is passed.
 
+## Interpret the models
+
+```sh
+.venv/bin/python -m market_value.interpret
+```
+
+Fits the tuned market value model on the seasons before 2024/25 and the forecast's direction classifier on the pairs with a next valuation before 2024/25, then shuffles one feature group at a time on that season to see how much the loss rises, and reports partial dependence for age, minutes, club Elo, page views and past fees (market value) and for the model gap, age, last change and days since the update (forecast). The test-season errors per league, position, value band, age band and known or new player use the market value model fitted on every development season. Writes `reports/interpretation.md` and `reports/interpretation_importance.csv`; `--sample` sets the rows per partial dependence curve (default 3,000). Takes a few minutes.
+
 ## Rerun the notebooks
 
 ```sh
