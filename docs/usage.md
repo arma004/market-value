@@ -129,6 +129,20 @@ Fits both baselines, the tuned single regressor and the tuned two-part model on 
 
 Fits the tuned market value model on the seasons before 2024/25 and the forecast's direction classifier on the pairs with a next valuation before 2024/25, then shuffles one feature group at a time on that season to see how much the loss rises, and reports partial dependence for age, minutes, club Elo, page views and past fees (market value) and for the model gap, age, last change and days since the update (forecast). The test-season errors per league, position, value band, age band and known or new player use the market value model fitted on every development season. Writes `reports/interpretation.md` and `reports/interpretation_importance.csv`; `--sample` sets the rows per partial dependence curve (default 3,000). Takes a few minutes.
 
+## Predict transfer fees
+
+```sh
+.venv/bin/python -m market_value.fees
+```
+
+Builds one row per permanent paid transfer of a player with a top-5 valuation in the year before the window opens (eordo transfers, features from the last valuation before 1 June or 1 January), and scores both baselines ("fee = last value", "value × median ratio"), Ridge and a small boosting grid in the four transfer-season folds. Needs `data/processed/model_gap.parquet`, which `market_value.forecast` writes. Writes `reports/fee_cv_results.csv` and `.md`; takes about a minute.
+
+```sh
+.venv/bin/python -m market_value.fees --final-test
+```
+
+Fits the frozen fee models on every development season and scores them once on the transfers of 2025/26 (summer window 2025, where the source ends), with errors per buyer group and fee band. Writes `reports/fee_test_results.csv`, `.md` and `reports/fee_test_segments.csv`; a second run stops unless `--rerun` is passed.
+
 ## Rerun the notebooks
 
 ```sh

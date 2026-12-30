@@ -115,7 +115,7 @@ Each entry records one decision: date, decision, reasoning, alternatives conside
 | 2024 | 985 | 79 % |
 | 2025 | 4,785 | 98 % |
 
-**Consequence for Stage B:** transfer fees as a target carry the same selection. Fees from older seasons only cover players whose careers lasted until 2023, so Stage B must be trained and judged with that in mind (for example on recent seasons only).
+**Consequence for Stage B:** transfer fees as a target carry the same selection. Fees from older seasons only cover players whose careers lasted until 2023, so Stage B must be trained and judged with that in mind (for example on recent seasons only). Stage B therefore takes its fees from eordo (2026-12-30).
 
 **Related:** `foot`, `height_in_cm` and `country_of_citizenship` are missing more often for players who stopped before 2023 (about 2 % against 0.4 %). Missing-value indicators for these columns would carry the same signal, so they are imputed without indicators.
 
@@ -405,3 +405,71 @@ Overall shares: log loss 1.089. Size error within the actual moves, two-part aga
 - **Market value:** playing time +0.27 log10 MAE, profile +0.15, popularity +0.09, transfers +0.07, club and league +0.06, output +0.03, the rest below +0.01.
 - **Forecast:** current value and last update +0.16 log loss, profile +0.11, every other group +0.01 or less; the model gap +0.009.
 - **Test-season weak spots:** players aged 20 or younger (bias −0.131), new players (−0.124), Serie A (−0.084) and the Bundesliga (−0.078).
+
+## 2026-12-30 · Stage B: transfer fees
+
+**Decision:**
+- **Unit:** a permanent transfer with a paid fee (loans left out) of a player with a top-5 league valuation in the 365 days before the window opens.
+- **Source:** eordo/transfermarkt-data for the fees and the population.
+- **Cut-off:** the window opening, 1 June for the summer and 1 January for the winter.
+- **Target:** log10(fee).
+- **Features:** taken from the player's last valuation row before the cut-off:
+  - the market value model inputs and the last market value
+  - the out-of-time market value estimate minus that value (`model_gap`, as in the forecast)
+  - the days since that valuation and the window
+  - four flags on the buying club: top-5 league, Premier League, Saudi Pro League, same league as the player
+- **Split:** by transfer season. Validation is 2021/22 to 2024/25, test is 2025/26.
+- **Code:** `market_value.fees`, `reports/fee_cv_results.md`.
+
+**Reasoning:**
+- **Source:** the snapshot's own `transfers` table only covers careers that lasted until 2023 (2026-12-15). eordo lists moves whatever happened later.
+- **Cut-off:** the source names the window but not the day, so the window opening is the last date that is surely before the move.
+- **Buyer:** the buying club is known, as it is in a negotiation.
+- **Size:** 4,398 transfers, 290 to 480 per season from 2015/16. The median fee is €5.0m, and 80 % lie between €0.6m and €27m.
+- **Baseline:** fee = last market value is strong in the median (the median fee/value ratio is 0.96) and weak in the single case (MdAPE 45 %). The gap between the two leaves room for a model.
+
+**Data fix:** the source often lists a move under one of the two clubs only; for example, Lukaku's move from Chelsea to Napoli in 2024 appears only as a Chelsea departure. The other club's league is therefore taken from the clubs the source lists per league and season. Without this, 2,232 buyers counted as "outside the eight leagues"; with it, 965 do.
+
+**Alternatives considered:**
+- **All paid moves into the top five:** about twice the rows. Players from other leagues have no features apart from their market value.
+- **Exact dates from the snapshot:** the same coverage problem as above.
+- **Contract length:** probably the strongest driver of a fee, but no historical source was found.
+
+**Model choice in the season folds** (`reports/fee_cv_results.md`):
+- **Search:** Ridge with alpha 10, 100 and 1,000, and 8 strongly regularised boosting settings (150 or 400 trees, 7 or 15 leaves, minimum leaf 20 or 50, learning rate 0.05).
+- **Two ways to learn:** each model learns either the fee directly or log10(fee / last value), the "relative" variant.
+
+| Model | MAE | Bias | MdAPE | Within 25 % |
+|---|---|---|---|---|
+| Fee = last value | 0.279 | +0.089 | 45.4 % | 31 % |
+| Value × median ratio | 0.279 | +0.081 | 44.8 % | 30 % |
+| Ridge alpha 1,000 (relative) | 0.242 | +0.005 | 37.8 % | 33 % |
+| **Boosting 150 trees, 7 leaves, min leaf 50** | **0.241** | +0.031 | **37.5 %** | 34 % |
+
+- **Choice:** the boosting setting is both the smallest and the best on MAE and MdAPE. The relative Ridge stays as the linear reference.
+- **Train–validation gap:** 0.022 (train 0.219, validation 0.241).
+- **Buyer and window flags:** without them, MAE rises to 0.252. A Premier League buyer pays a median 34 % above the last value, a buyer outside the top five 28 % below. Winter fees are 10 % below the value, summer fees 2 % below.
+- **Model gap:** adds little (0.243 without it).
+
+## 2026-12-30 · Fee test on summer 2025
+
+**Setup:** the frozen fee models were fitted on every development season and scored once on the 424 transfers of 2025/26. The source ends after the summer window 2025, so this is the summer window only (`reports/fee_test_results.md`). Nothing was changed afterwards.
+
+| Model | Validation MAE | Test MAE | Test MdAPE | Test within 25 % | Test bias |
+|---|---|---|---|---|---|
+| Fee = last value | 0.279 | 0.270 | 37.4 % | 36 % | +0.034 |
+| Value × median ratio | 0.279 | 0.270 | 37.6 % | 33 % | +0.016 |
+| Ridge alpha 1,000 (relative) | 0.242 | **0.233** | 36.8 % | **39 %** | −0.025 |
+| **Boosting (chosen)** | 0.241 | **0.233** | **35.2 %** | 36 % | −0.021 |
+
+**Second check whether ML is needed:**
+- **Gain:** yes, but modest. The model cuts the log10 MAE by 14 % against "fee = last value", the same as in validation, so there is no sign of overfitting to the folds.
+- **Where the gain comes from:** fewer large misses. The typical error falls only from 37 % to 35 % (the baseline was unusually good in this window), and the share within 25 % stays at 36 %.
+- **Which model:** Ridge is as good on MAE and hits 25 % more often. Either model is fine. The rule "fee = market value, plus 34 % for a Premier League buyer" would capture much of the gain without a model.
+
+**Weak spots:**
+- **Shrink to the middle:** fees under €1m are predicted about three times too high, and fees of €20m+ about 27 % too low. Part of this follows from grouping by the actual fee.
+- **Premier League buyers:** Ridge does better here (0.155) than the boosting model (0.170).
+- **Missing driver:** contract length is not in the data, so a player with one year left and a player with five look the same.
+
+**Next:** contract length and add-ons, if a source turns up; the winter window once the source covers 2026.

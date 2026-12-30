@@ -1,0 +1,29 @@
+segment,rows,mae,bias,model,kind
+Premier League,89,0.1902173171681359,-0.09649229815745398,fee = last value,buyer
+other top-5 league,203,0.30301373998134357,0.050105151673275554,fee = last value,buyer
+outside the top five,132,0.2729896099946557,0.09720711506635671,fee = last value,buyer
+under €1m,34,0.6541361578975905,0.5967728392931808,fee = last value,fee band
+€1-5m,118,0.290345004431872,0.14246267028094406,fee = last value,fee band
+€20m+,107,0.16648438861135334,-0.12879192261210393,fee = last value,fee band
+€5-20m,165,0.2433975120641067,-0.05397130586184124,fee = last value,fee band
+Premier League,89,0.19850796960032147,-0.11422106511788511,value x median ratio,buyer
+other top-5 league,203,0.30240240318960454,0.032376384712844423,value x median ratio,buyer
+outside the top five,132,0.26842310941393865,0.07947834810592558,value x median ratio,buyer
+under €1m,34,0.6395359968713531,0.5790440723327497,value x median ratio,fee band
+€1-5m,118,0.28343379019305986,0.12473390332051291,value x median ratio,fee band
+€20m+,107,0.17592868502952694,-0.14652068957253506,value x median ratio,fee band
+€5-20m,165,0.24529070999995015,-0.07170007282227236,value x median ratio,fee band
+Premier League,89,0.1547279051391424,-0.008894768364728203,ridge alpha 1000 (relative),buyer
+other top-5 league,203,0.2564153751269585,-0.009816530228007882,ridge alpha 1000 (relative),buyer
+outside the top five,132,0.24906346813481148,-0.059484137258233025,ridge alpha 1000 (relative),buyer
+under €1m,34,0.539135537647967,0.5036152467079211,ridge alpha 1000 (relative),fee band
+€1-5m,118,0.2246937175362885,0.01885027234992221,ridge alpha 1000 (relative),fee band
+€20m+,107,0.1495383414781506,-0.10634904204967659,ridge alpha 1000 (relative),fee band
+€5-20m,165,0.22942068493622023,-0.1127527222113813,ridge alpha 1000 (relative),fee band
+Premier League,89,0.17039116638495272,-0.04101118093106276,"boosting 150 trees, 7 leaves, min leaf 50",buyer
+other top-5 league,203,0.249338682161983,-0.0013961018113948505,"boosting 150 trees, 7 leaves, min leaf 50",buyer
+outside the top five,132,0.25033132834067245,-0.03922795832564965,"boosting 150 trees, 7 leaves, min leaf 50",buyer
+under €1m,34,0.5431912453390885,0.5127512621473063,"boosting 150 trees, 7 leaves, min leaf 50",fee band
+€1-5m,118,0.23064156875901784,0.03983875049664354,"boosting 150 trees, 7 leaves, min leaf 50",fee band
+€20m+,107,0.1527120076073005,-0.13603082550612036,"boosting 150 trees, 7 leaves, min leaf 50",fee band
+€5-20m,165,0.22302975369113842,-0.10115582673952102,"boosting 150 trees, 7 leaves, min leaf 50",fee band

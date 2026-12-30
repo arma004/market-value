@@ -20,7 +20,7 @@ The work runs in stages:
 
 1. **Market value:** one row per player and cut-off date, scored against a lookup baseline (median value per league × position × age band).
 2. **Next update:** the chance that the next Transfermarkt update goes down, stays or goes up, and its size, from the current value, the player's record and the market value model's gap to Transfermarkt.
-3. **Transfer fee** (planned): completed transfers, scored against the baseline fee = market value at the time of transfer.
+3. **Transfer fee:** permanent paid transfers of top-5 league players, from the last market value, the player's record and the buying club's league, scored against the baseline fee = last market value.
 
 ## Results
 
@@ -30,8 +30,9 @@ Each model was scored once on season 2025/26 after it was frozen ([report](repor
 |---|---|---|---|
 | Market value | Gradient boosting | typical error 25 % (log10 MAE 0.155) | lookup: 70 % (0.487) |
 | Next update | Two-part boosting | direction right 56 %, log loss 0.857, next value typically 12.5 % off | unchanged: 28 %, 16.7 %; lookup: log loss 0.978 |
+| Transfer fee | Gradient boosting | typical error 35 % (log10 MAE 0.233), summer 2025 | fee = last value: 37 % (0.270) |
 
-On the test season the market value model is about 10 % below Transfermarkt on average and weaker for young and new players.
+On the test season the market value model is about 10 % below Transfermarkt on average and weaker for young and new players. The fee model mainly cuts large misses; contract length, probably the strongest driver of a fee, is not in the data.
 
 The pipeline is meant to be rerun whenever new data is available, so predictions follow the current season.
 
@@ -88,9 +89,10 @@ src/market_value/
   forecast_tuning.py  hyperparameter search for the forecast parts
   forecast_final_test.py  scores the frozen forecast once on the 2025/26 pairs
   interpret.py  feature-group importance, partial dependence, test errors per segment
+  fees.py       transfer fees: transfer rows, baselines, season folds, one test run
   sources/      downloaders for transfers, Money League, awards and page views
   split.py      test split and expanding-window validation folds
-tests/          split, Elo, external-feature, preprocessing, baseline, tuning, test-season and forecast tests (synthetic) and leakage checks on the built dataset
+tests/          split, Elo, external-feature, preprocessing, baseline, tuning, test-season, forecast and fee tests (synthetic) and leakage checks on the built dataset
 data/
   raw/          original snapshot, never edited, not tracked
   external/     downloaded external sources, not tracked
@@ -104,6 +106,7 @@ reports/
   interpretation.md  what drives both models, where the market value model fails
   test_results.md  scores on the test season 2025/26
   forecast_*.md    next-update forecast: season folds, chances and sizes, gap by age, test results
+  fee_*.md      transfer fees: season folds and test results
 models/         fitted pipelines, not tracked
 ```
 
