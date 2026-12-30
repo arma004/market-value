@@ -473,3 +473,11 @@ Overall shares: log loss 1.089. Size error within the actual moves, two-part aga
 - **Missing driver:** contract length is not in the data, so a player with one year left and a player with five look the same.
 
 **Next:** contract length and add-ons, if a source turns up; the winter window once the source covers 2026.
+
+## 2026-12-30 · EA ratings dropped
+
+**Decision:** EA FIFA/FC ratings stay out of every model; issue #13 is closed.
+
+**Reasoning:** the free downloads with update dates end in September 2023 (FC 24). FC 25 and FC 26 exist only on Kaggle behind an account, which the project does not use. With no ratings for 2024/25 and 2025/26, a variant with ratings could not be compared in the last validation fold or on the test season, and it could not be used for current predictions. The same rule dropped Understat (2026-12-29).
+
+**Effect:** none on the tested models, which never had the ratings. The idea stays open for a later version if ratings with update dates become available without an account.

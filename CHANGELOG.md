@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-30
+
 ### Added
 - Show me the money: `python -m market_value.fees` predicts what clubs actually pay. It starts from the last market value, adds the player's record and who is buying (Premier League clubs pay about a third over the value), and was scored once on the summer 2025 window: 14 % less error than "fee = market value" (typical miss 35 % against 37 %). Honest small print: it mostly trims the wild misses, and contract length, the big unknown in every negotiation, is not in the data (#38)
 - Post-match analysis: `python -m market_value.interpret` shows what the models lean on (playing time, age and popularity for the value; the current value, last update and age for the next one) and where the market value model slips (youngsters, newcomers, Serie A and the Bundesliga). The project report in `reports/report.md` and a results table in the README tell the whole story in one place (#36)
@@ -35,6 +37,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - Data card for the Transfermarkt snapshot, including the columns that stay on the bench because they would leak the answer (#1)
 
 ### Changed
+- EA ratings did not make the squad either: the free files stop at FC 24 and the newer ones sit behind a login, so they could never be judged on the seasons that count. The decision log keeps the door open for a later version (#13)
+- Version 1.0.0: all three stages built, validated and tested once on 2025/26, from market value to next update to transfer fee (#40)
 - Understat is off the team sheet: the site has been on a "come back soon" break since November and no open copy reaches the seasons we are judged on, so expected goals sit this one out (#7)
 - Moved to Python 3.12 and an installable package; positions now come from the lineups of the time instead of today's player profile (#4)
 
